@@ -77,6 +77,7 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
             node,
             value,
             heading: node.label,
+            presets: node.decision.presets,
             children: null,
           })}
         </span>
@@ -97,6 +98,7 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
         node,
         value,
         heading,
+        presets: node.decision.presets,
         children:
           definition.kind === "container" ? (
             <Children siblings={children} {...tree} />

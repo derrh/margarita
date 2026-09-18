@@ -28,6 +28,8 @@ Done when: the Stripe invoice sample renders `customer` as a card titled "Basil 
 
 ## 3. Container presets
 
+Status: done. Axes live in `catalog/presets.ts`; components opt in with a `presets` map and the planner asks once per distinct axis. Live, Jev marked a dense pull-request table `compact` and left top-level cards `comfortable`; it chose tables over grids for the arrays tried, so the columns axis is exercised by the demo so far.
+
 Small categorical questions on containers, each backed by a CSS preset:
 
 - `grid`: `columns: 1 | 2 | 3`.

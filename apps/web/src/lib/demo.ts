@@ -57,6 +57,26 @@ function rolePreferences(state: unknown, id: string): string[] {
   return ["primary"];
 }
 
+function presetPreferences(state: unknown, id: string): string[] {
+  const node = isObject(state) && isObject(state.node) ? state.node : {};
+  const ancestors =
+    isObject(state) && Array.isArray(state.ancestors) ? state.ancestors : [];
+  const parent = ancestors.at(-1);
+  const children =
+    isObject(state) && Array.isArray(state.children) ? state.children : [];
+  if (id === "preset_density") {
+    const nested =
+      Number(node.depth) >= 2 ||
+      (isObject(parent) && parent.component === "grid");
+    return nested ? ["compact", "comfortable"] : ["comfortable", "compact"];
+  }
+  if (id === "preset_columns") {
+    const count = children.length;
+    return count <= 1 ? ["1", "2"] : count >= 5 ? ["3", "2"] : ["2", "3"];
+  }
+  return [];
+}
+
 function childPreferences(state: unknown, id: string): string[] {
   const [, child] = childAt(state, Number(id.slice("child_".length)));
   const short =
@@ -82,7 +102,9 @@ function demoAnswers(evaluation: Evaluation) {
           ? titlePreferences(evaluation.state, keys)
           : id.startsWith("role_")
             ? rolePreferences(evaluation.state, id)
-            : childPreferences(evaluation.state, id);
+            : id.startsWith("preset_")
+              ? presetPreferences(evaluation.state, id)
+              : childPreferences(evaluation.state, id);
     const choice = pick(preferences, keys);
     answers[id] = {
       type: "choice",

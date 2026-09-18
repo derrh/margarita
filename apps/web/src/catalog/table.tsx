@@ -2,6 +2,7 @@ import { NodeHeading, Table } from "../components/ui";
 import type { JsonValue } from "../lib/experiment";
 import { displayValue, isObject, type JsonObject } from "../lib/json";
 import type { LeafDefinition } from "./definition";
+import { density } from "./presets";
 
 export function isTabular(value: JsonValue): value is JsonObject[] {
   return (
@@ -21,11 +22,12 @@ export const table: LeafDefinition = {
   describe:
     "A shadcn Table with one row per element and one column per property. A leaf: nested values appear as JSON.",
   eligible: (scope) => isTabular(scope.value),
-  render: ({ value, heading }) => (
+  presets: { density },
+  render: ({ value, heading, presets }) => (
     <>
       <NodeHeading label={heading} component="table" />
       {isTabular(value) ? (
-        <ValueTable rows={value} label={heading} />
+        <ValueTable rows={value} label={heading} density={presets.density} />
       ) : (
         <p className="leaf-value">{displayValue(value)}</p>
       )}
@@ -33,10 +35,18 @@ export const table: LeafDefinition = {
   ),
 };
 
-function ValueTable({ rows, label }: { rows: JsonObject[]; label: string }) {
+function ValueTable({
+  rows,
+  label,
+  density,
+}: {
+  rows: JsonObject[];
+  label: string;
+  density: string | undefined;
+}) {
   const columns = columnsOf(rows);
   return (
-    <Table>
+    <Table data-density={density}>
       <caption>{label}</caption>
       <thead>
         <tr>

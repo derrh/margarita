@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { definitionOf, eligibleAtomics, eligibleComponents } from "../catalog";
+import type { PresetAxis } from "../catalog/presets";
 import { EvaluationError } from "./errors";
 import {
   type ComponentName,
@@ -99,11 +100,17 @@ export function planNode({
     children.length <= limits.children &&
     context.depth < limits.depth &&
     compositeChildren.length <= budget - 1;
-  const components = describe(
-    eligibleComponents(scope, { canExpand }).map(
-      (definition) => definition.name,
-    ),
-  );
+  const eligible = eligibleComponents(scope, { canExpand });
+  const components = describe(eligible.map((definition) => definition.name));
+  const axes = new Map<string, { axis: PresetAxis; users: ComponentName[] }>();
+  for (const definition of eligible)
+    for (const [name, axis] of Object.entries(definition.presets ?? {})) {
+      const entry = axes.get(name) ?? { axis, users: [] };
+      if (entry.axis !== axis)
+        throw new Error(`Preset axis ${name} differs between components.`);
+      entry.users.push(definition.name);
+      axes.set(name, entry);
+    }
   const questions: Record<string, Question> = {
     component: {
       type: "choice",
@@ -135,6 +142,12 @@ export function planNode({
         titleOptions[`child_${index}`] =
           `Use the value of ${JSON.stringify(child.label)}: ${JSON.stringify(preview(child.value))}.`;
     }
+  for (const [name, { axis, users }] of axes)
+    questions[`preset_${name}`] = {
+      type: "choice",
+      instructions: `Assuming this node is a ${users.join(" or ")}: ${axis.instructions} This answer is ignored for other components.`,
+      criteria: axis.options,
+    };
   if (Object.keys(titleOptions).length > 0)
     questions.title = {
       type: "choice",
@@ -189,6 +202,20 @@ function chosenTitle(plan: NodePlan, result: EvaluationResult): number | null {
   return Number(choice.slice("child_".length));
 }
 
+function chosenPresets(
+  presets: Record<string, PresetAxis> | undefined,
+  result: EvaluationResult,
+): Record<string, string> {
+  const selected: Record<string, string> = {};
+  for (const [name, axis] of Object.entries(presets ?? {})) {
+    const choice = chosen(result, `preset_${name}`);
+    if (!Object.hasOwn(axis.options, choice))
+      throw new Error("Jev selected an unavailable preset. Try again.");
+    selected[name] = choice;
+  }
+  return selected;
+}
+
 function chosenRole(result: EvaluationResult, index: number): Role {
   const answer = result.answers[`role_${index}`];
   const role = answer?.type === "choice" ? answer.choice : "primary";
@@ -223,7 +250,15 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
               return { scope, atomic, role };
             })
           : [];
-      return { decision: { component, expanded, role: plan.role }, children };
+      return {
+        decision: {
+          component,
+          expanded,
+          role: plan.role,
+          presets: chosenPresets(definition.presets, result),
+        },
+        children,
+      };
     },
     catch: (error) =>
       new EvaluationError({

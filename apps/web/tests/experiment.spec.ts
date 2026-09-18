@@ -50,6 +50,15 @@ test("demo grows parent-first through the production Workers stream", async ({
   await expect(canvas.locator('[data-role="secondary"]')).toContainText([
     "2026-09-18 15:42 UTC",
   ]);
+  await expect(canvas.locator('.generated-grid[data-columns="2"]')).toHaveCount(
+    2,
+  );
+  await expect(
+    canvas.locator('.generated-grid .card[data-density="compact"]'),
+  ).toHaveCount(4);
+  await expect(
+    canvas.locator('section[aria-label="Margherita: card"] .card'),
+  ).toHaveAttribute("data-density", "comfortable");
   await expect(page.getByTestId("pending-node")).toHaveCount(0);
   await page.getByText("Decision inspector", { exact: false }).click();
   await page.getByRole("button", { name: "node-0 stack" }).click();
@@ -311,7 +320,9 @@ test("roles: the title child becomes the heading and hidden children stay in the
                   ? "secondary"
                   : id.startsWith("role_")
                     ? "primary"
-                    : keys[0];
+                    : id === "preset_density"
+                      ? "compact"
+                      : keys[0];
         if (!choice || !keys.includes(choice)) throw new Error(`bad ${id}`);
         answers[id] = {
           type: "choice",
@@ -335,6 +346,8 @@ test("roles: the title child becomes the heading and hidden children stay in the
     ["id", "secondary"],
   ]);
   const root = nodes[0];
+  expect(root?.decision.presets).toEqual({ density: "compact" });
+  expect(nodes[1]?.decision.presets).toEqual({});
   if (root?.status === "ready") {
     expect(Object.keys(root.evaluation.questions)).toEqual([
       "component",
@@ -346,12 +359,44 @@ test("roles: the title child becomes the heading and hidden children stay in the
       "role_2",
       "child_3",
       "role_3",
+      "preset_density",
+      "preset_columns",
       "title",
     ]);
+    expect(root.evaluation.questions.preset_density?.instructions).toMatch(
+      /^Assuming this node is a stack or grid or card:/,
+    );
     expect(root.evaluation.questions.title).toMatchObject({
       criteria: expect.objectContaining({ none: expect.any(String) }),
     });
   }
+});
+
+test("demo picks grid columns from the child count", async ({ request }) => {
+  const input = Array.from({ length: 5 }, (_, i) => ({
+    n: i,
+    label: `Item ${i}`,
+  }));
+  const response = await request.post("/api/generate", {
+    data: { mode: "demo", input: [input, input.slice(0, 2)] },
+  });
+  const events = (await response.text())
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line) as StreamEvent);
+  const grids = events.flatMap((event) =>
+    event.type === "node" &&
+    event.node.status === "ready" &&
+    event.node.decision.component === "grid"
+      ? [[event.node.path, event.node.decision.presets.columns]]
+      : [],
+  );
+  expect(grids).toEqual(
+    expect.arrayContaining([
+      [[0], "3"],
+      [[1], "2"],
+    ]),
+  );
 });
 
 test("arrays never ask a title question", async () => {
@@ -372,6 +417,7 @@ test("too many immediate children forces a lossless leaf", async () => {
     component: "details",
     expanded: false,
     role: "primary",
+    presets: {},
   });
   if (root?.status === "ready")
     expect(Object.keys(root.evaluation.questions)).toEqual(["component"]);

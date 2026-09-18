@@ -61,6 +61,7 @@ export const DecisionSchema = Schema.Struct({
   component: ComponentSchema,
   expanded: Schema.Boolean,
   role: RoleSchema,
+  presets: StringMap,
 });
 export type Decision = typeof DecisionSchema.Type;
 export const QuestionSchema = Schema.Union(

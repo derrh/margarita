@@ -109,6 +109,7 @@ export async function* growTree({
             component: child.atomic,
             expanded: false,
             role: child.role,
+            presets: {},
           },
           decidedBy: node.id,
         };

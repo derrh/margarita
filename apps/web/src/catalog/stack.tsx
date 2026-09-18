@@ -1,6 +1,7 @@
 import { NodeHeading } from "../components/ui";
 import { childScopes, isComposite } from "../lib/json";
 import type { ContainerDefinition } from "./definition";
+import { density } from "./presets";
 
 export const stack: ContainerDefinition = {
   name: "stack",
@@ -9,10 +10,13 @@ export const stack: ContainerDefinition = {
     "A vertical container. Every immediate child becomes its own node beneath this one. Use for a sequence of distinct sections.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: childScopes,
-  render: ({ heading, children }) => (
+  presets: { density },
+  render: ({ heading, presets, children }) => (
     <>
       <NodeHeading label={heading} component="stack" />
-      <div className="generated-stack">{children}</div>
+      <div className="generated-stack" data-density={presets.density}>
+        {children}
+      </div>
     </>
   ),
 };

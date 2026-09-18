@@ -90,6 +90,16 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
                       <dt>Component</dt>
                       <dd>{selected.decision.component}</dd>
                     </div>
+                    {Object.keys(selected.decision.presets).length > 0 && (
+                      <div>
+                        <dt>Presets</dt>
+                        <dd>
+                          {Object.entries(selected.decision.presets)
+                            .map(([axis, choice]) => `${axis}: ${choice}`)
+                            .join(", ")}
+                        </dd>
+                      </div>
+                    )}
                     <div>
                       <dt>Children</dt>
                       <dd>
