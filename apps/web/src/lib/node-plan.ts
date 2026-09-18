@@ -1,44 +1,20 @@
 import { Effect, Schema } from "effect";
+import { definitionOf, eligibleAtomics, eligibleComponents } from "../catalog";
 import { EvaluationError } from "./errors";
 import {
-  type AtomicName,
+  type ComponentName,
   ComponentSchema,
   type Evaluation,
   type EvaluationResult,
-  isAtomicComponent,
-  isContainer,
   type JsonValue,
   limits,
   type NodeContext,
   type Question,
   type TreeNode,
 } from "./experiment";
-import {
-  atomicComponents,
-  childScopes,
-  displayValue,
-  isComposite,
-  isTabular,
-  type Scope,
-} from "./json";
+import { childScopes, displayValue, isComposite, type Scope } from "./json";
 
 const isComponent = Schema.is(ComponentSchema);
-
-const containerDescriptions = {
-  stack:
-    "A vertical container. Every immediate child becomes its own node beneath this one. Use for a sequence of distinct sections.",
-  grid: "A responsive two-column container. Every immediate child becomes its own node. Use for independent items of comparable importance.",
-  card: "A shadcn Card titled with this node's label. Every immediate child becomes its own node inside the card. Use for one coherent entity.",
-};
-const atomicDescriptions: Record<AtomicName, string> = {
-  value: "Plain text showing the exact value.",
-  badge:
-    "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
-  datetime:
-    "A formatted UTC date or time. The original ISO 8601 string is preserved in a tooltip.",
-  link: "A clickable link to this URL.",
-  avatar: "A circular image with the label as fallback initials.",
-};
 
 function kindOf(value: JsonValue): string {
   if (value === null) return "null";
@@ -70,6 +46,12 @@ function summarize(node: TreeNode) {
   };
 }
 
+function describe(names: ComponentName[]): Record<string, string> {
+  return Object.fromEntries(
+    names.map((name) => [name, definitionOf(name).describe]),
+  );
+}
+
 export function planNode({
   input,
   scope,
@@ -94,18 +76,11 @@ export function planNode({
     children.length <= limits.children &&
     context.depth < limits.depth &&
     compositeChildren.length <= budget - 1;
-  const components: Record<string, string> = {};
-  if (isComposite(scope.value)) {
-    if (canExpand) Object.assign(components, containerDescriptions);
-    if (isTabular(scope.value))
-      components.table =
-        "A shadcn Table with one row per element and one column per property. A leaf: nested values appear as JSON.";
-    components.details =
-      "A plain list of every immediate property with its exact value. A leaf: nested values appear as JSON.";
-  } else {
-    for (const name of atomicComponents(scope.value))
-      components[name] = atomicDescriptions[name];
-  }
+  const components = describe(
+    eligibleComponents(scope, { canExpand }).map(
+      (definition) => definition.name,
+    ),
+  );
   const questions: Record<string, Question> = {
     component: {
       type: "choice",
@@ -114,19 +89,17 @@ export function planNode({
       criteria: components,
     },
   };
-  const childOptions = new Map<number, AtomicName[]>();
+  const childOptions = new Map<number, ComponentName[]>();
   if (canExpand)
     for (const [index, child] of children.entries()) {
       if (isComposite(child.value)) continue;
-      const options = atomicComponents(child.value);
+      const options = eligibleAtomics(child.value);
       childOptions.set(index, options);
       if (options.length < 2) continue;
       questions[`child_${index}`] = {
         type: "choice",
         instructions: `Assuming this node is a container, how should its child ${JSON.stringify(child.label)} (${kindOf(child.value)}: ${JSON.stringify(preview(child.value))}) be shown? This answer is ignored for leaf components.`,
-        criteria: Object.fromEntries(
-          options.map((name) => [name, atomicDescriptions[name]]),
-        ),
+        criteria: describe(options),
       };
     }
 
@@ -146,11 +119,11 @@ export function planNode({
     },
     questions,
   };
-  return { context, evaluation, components, children, childOptions, canExpand };
+  return { context, scope, evaluation, components, childOptions, canExpand };
 }
 export type NodePlan = ReturnType<typeof planNode>;
 
-export type PlannedChild = { scope: Scope; atomic: AtomicName | null };
+export type PlannedChild = { scope: Scope; atomic: ComponentName | null };
 
 export function bindDecision(plan: NodePlan, result: EvaluationResult) {
   return Effect.try({
@@ -158,21 +131,23 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
       const component = chosen(result, "component");
       if (!isComponent(component) || !(component in plan.components))
         throw new Error("Jev selected an unavailable component. Try again.");
-      const expanded = isContainer(component);
-      const children: PlannedChild[] = expanded
-        ? plan.children.map((scope, index) => {
-            const options = plan.childOptions.get(index);
-            if (!options) return { scope, atomic: null };
-            const answer = result.answers[`child_${index}`];
-            const atomic =
-              answer?.type === "choice" ? answer.choice : options[0];
-            if (!isAtomicComponent(atomic) || !options.includes(atomic))
-              throw new Error(
-                "Jev selected an unavailable presentation. Try again.",
-              );
-            return { scope, atomic };
-          })
-        : [];
+      const definition = definitionOf(component);
+      const expanded = definition.kind === "container";
+      const children: PlannedChild[] =
+        definition.kind === "container"
+          ? definition.children(plan.scope).map((scope, index) => {
+              const options = plan.childOptions.get(index);
+              if (!options) return { scope, atomic: null };
+              const answer = result.answers[`child_${index}`];
+              const atomic =
+                answer?.type === "choice" ? answer.choice : options[0];
+              if (!isComponent(atomic) || !options.includes(atomic))
+                throw new Error(
+                  "Jev selected an unavailable presentation. Try again.",
+                );
+              return { scope, atomic };
+            })
+          : [];
       return { decision: { component, expanded }, children };
     },
     catch: (error) =>

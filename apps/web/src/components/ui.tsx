@@ -64,6 +64,20 @@ export function Avatar({
     </span>
   );
 }
+export function NodeHeading({
+  label,
+  component,
+}: {
+  label: string;
+  component: string;
+}) {
+  return (
+    <div className="node-heading">
+      <h3>{label}</h3>
+      <span>{component}</span>
+    </div>
+  );
+}
 export function Table({ className = "", ...props }: ComponentProps<"table">) {
   return (
     <div data-slot="table-container" className="table-container">

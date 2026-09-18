@@ -1,0 +1,23 @@
+import { Badge, Card, CardContent, CardHeader } from "../components/ui";
+import { childScopes, isComposite } from "../lib/json";
+import type { ContainerDefinition } from "./definition";
+
+export const card: ContainerDefinition = {
+  name: "card",
+  kind: "container",
+  describe:
+    "A shadcn Card titled with this node's label. Every immediate child becomes its own node inside the card. Use for one coherent entity.",
+  eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
+  children: childScopes,
+  render: ({ node, children }) => (
+    <Card>
+      <CardHeader>
+        <h3>{node.label}</h3>
+        <Badge>card</Badge>
+      </CardHeader>
+      <CardContent>
+        <div className="generated-stack">{children}</div>
+      </CardContent>
+    </Card>
+  ),
+};

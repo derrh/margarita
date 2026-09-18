@@ -52,11 +52,12 @@ This is a local experiment without authentication. Before provisioning a product
 The app uses Effect for validated input, typed failures, cancellation, timeouts, and stream-reader cleanup. React and the HTTP route run those effects at their boundaries. Tree traversal remains an async generator so each pull emits one event and children are visited in order.
 
 - `lib/experiment.ts` defines shared event and Jev schemas. TypeScript types come from those schemas.
-- `lib/json.ts` validates input, resolves paths, enumerates child scopes, and decides which components a value is eligible for. `lib/sample.ts` supplies the demo input.
-- `lib/node-plan.ts` builds questions and turns answers into a component decision plus per-child presentations. `lib/planner.ts` owns traversal, budgets, and the order children appear.
+- `catalog/` defines each component in one file: its name, description for Jev, eligibility, child production (containers), and rendering. `catalog/index.ts` assembles them and checks that every name in `catalog/names.ts` has a definition. `lib/experiment.ts` derives the wire schema from those names.
+- `lib/json.ts` validates input, resolves paths, and enumerates child scopes. `lib/sample.ts` supplies the demo input.
+- `lib/node-plan.ts` asks the catalog which components are eligible, builds the questions, and turns answers into a decision plus per-child presentations. It has no component-specific logic. `lib/planner.ts` owns traversal, budgets, and the order children appear.
 - `lib/jev.server.ts` calls TypeSafe. `lib/demo.ts` supplies deterministic decisions through the same evaluator contract.
 - `lib/generation.server.ts` owns HTTP validation and streamed responses. `lib/body.ts` reads bounded JSON bodies; `lib/stream.ts` decodes browser events and releases the reader on completion, failure, or interruption.
-- `hooks/use-experiment.ts` owns the run state and cancellation. `routes/index.tsx` composes the input, preview, and inspector panels; `components/generated-tree.tsx` renders the chosen components.
+- `hooks/use-experiment.ts` owns the run state and cancellation. `routes/index.tsx` composes the input, preview, and inspector panels; `components/generated-tree.tsx` resolves each node's value and dispatches to its catalog definition's `render`.
 
 ## Verify changes
 
@@ -72,6 +73,8 @@ pnpm test
 Build before type-checking to generate TanStack's route tree. Tests start the production Workers preview and cover streamed growth, stopping and restarting, validation, mobile overflow, path coverage, recursion limits, date and URL eligibility, truncated streams, and malformed Jev answers. Set `UPDATE_FIXTURES=1` to regenerate the planner contract fixture after an intentional prompt change. Normal tests use the explicit demo mode or substitute only the external evaluator; they do not spend API quota.
 
 Run `pnpm format` to apply formatting and import ordering.
+
+[ROADMAP.md](ROADMAP.md) records the planned next steps.
 
 ## Workspace
 

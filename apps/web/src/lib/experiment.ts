@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { componentNames } from "../catalog/names";
 
 export const limits = {
   bytes: 48_000,
@@ -38,25 +39,8 @@ export const ProbabilitySchema = Schema.Number.pipe(Schema.between(0, 1));
 const Count = Schema.Number.pipe(Schema.int(), Schema.nonNegative());
 const StringMap = Schema.Record({ key: Schema.String, value: Schema.String });
 
-export const ContainerSchema = Schema.Literal("stack", "grid", "card");
-export const CompositeLeafSchema = Schema.Literal("table", "details");
-export const AtomicSchema = Schema.Literal(
-  "value",
-  "badge",
-  "datetime",
-  "link",
-  "avatar",
-);
-export const ComponentSchema = Schema.Union(
-  ContainerSchema,
-  CompositeLeafSchema,
-  AtomicSchema,
-);
-export type ContainerName = typeof ContainerSchema.Type;
-export type AtomicName = typeof AtomicSchema.Type;
-export type ComponentName = typeof ComponentSchema.Type;
-export const isContainer = Schema.is(ContainerSchema);
-export const isAtomicComponent = Schema.is(AtomicSchema);
+export const ComponentSchema = Schema.Literal(...componentNames);
+export type { ComponentName } from "../catalog/names";
 
 export const NodeContextSchema = Schema.Struct({
   id: Schema.String,

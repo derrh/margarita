@@ -1,0 +1,74 @@
+# Roadmap
+
+Margherita renders arbitrary JSON by asking Jev one question set per object or array. Today Jev answers one kind of question: *what is this thing* (stack, grid, card, table, details, or a primitive leaf). The next steps let it answer *how should it look* and *how do siblings sit together*, which is where readability comes from.
+
+One rule governs all of it: **Jev picks from a menu; the menu is designed in code and CSS.** Jev never writes labels, styles, or content. Its answers are indices into lists the code built, and every string on screen comes from the input via a path.
+
+## 1. Colocate component definitions
+
+Status: done.
+
+Each component becomes one module that owns its name, its description for Jev, its eligibility, the questions it asks, how it produces child scopes (containers), and how it renders. `planner.ts` and `generated-tree.tsx` become generic dispatchers over the catalog. `ComponentSchema` is derived from the catalog so the wire contract follows it.
+
+Done when: adding a component or a per-component question touches one file; the planner-contract fixture still passes (regenerated once, deliberately); all existing tests pass.
+
+## 2. Per-child roles
+
+In the parent's request, ask one `choice` per child: `title | primary | secondary | hidden`.
+
+- `title` replaces the container's label (cards get a real heading, list items get a name).
+- `primary` renders at full weight; `secondary` is muted and smaller.
+- `hidden` is omitted from the visible tree but remains in the inspector, so nothing is silently lost. Candidates: `object: "invoice"`, `cod: "200"`, internal IDs.
+
+Applies to containers (stack, grid, card) and to `table` (which column is the row label). Cost: a few tokens per child in the same call; no extra Jev calls.
+
+Done when: the Stripe invoice sample renders `customer` as a card titled "Basil & Co." with `email` primary and `id` secondary or hidden.
+
+## 3. Container presets
+
+Small categorical questions on containers, each backed by a CSS preset:
+
+- `grid`: `columns: 1 | 2 | 3`.
+- `card`, `stack`: `density: comfortable | compact`.
+- `table`: `density: comfortable | compact`.
+
+Presets are the design system's job. Jev only chooses which applies. Keep the number of presets small (two or three per axis) so output stays consistent.
+
+Done when: nested cards inside a grid render compact by default, and a grid of two children renders in two columns while a grid of five renders in three.
+
+## 4. Grouping as a component
+
+Bring back "group array elements by a shared property", which the record-array version offered and the path-owned generalization dropped.
+
+Code enumerates candidate partitions (by each scalar property with 2..n-1 distinct values, plus one-per-element). Jev picks one. Implemented as a container whose `children(scope)` returns virtual scopes carrying a path plus a member-index subset, so the planner never learns that grouping exists. Requires `Scope` to carry an optional `members` selector and the renderer to resolve it.
+
+Done when: the incidents array in the sample can render as two groups by `severity` or `resolved`, and the coverage test still proves every path is owned exactly once.
+
+## 5. Semantic leaves
+
+New primitive components with strict eligibility in code and the raw value preserved in a tooltip:
+
+- `money` for integers under keys like `amount*`, `*_minor`, `price` with a sibling `currency`.
+- `percent` for numbers in 0..1 under keys like `pop`, `rate`, `ratio`.
+- `epochDate` for integers in a plausible Unix-seconds range under keys like `*_at`, `dt`, `sunrise`.
+- `coordinates` for sibling `lat`/`lon` pairs (this one is a small container).
+
+Done when: the OpenWeather sample shows formatted times and a percentage where it currently shows bare numbers.
+
+## Design pass on the catalog
+
+Independent of Jev. The presets above are only as good as the CSS behind them. A pass on the catalog should settle:
+
+- Type scale and spacing rhythm for label/value rows, card headers, and table cells.
+- How a badge, a date, and a link sit on one line.
+- Card nesting: what a card inside a grid inside a card looks like at depth 3.
+- Table density and column width rules for mixed text and numbers.
+- Empty and pending states at every level.
+
+Budget this alongside step 3; do not let Jev decisions substitute for it.
+
+## Non-goals for now
+
+- Free-text output from Jev (labels, copy, CSS).
+- Cross-branch layout (moving a value out of its source subtree).
+- Actions, forms, or interactivity beyond links.

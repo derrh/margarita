@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
+import { eligibleAtomics } from "../src/catalog";
+import { isIsoDate } from "../src/catalog/datetime";
 import {
   type Answer,
   type JsonValue,
@@ -9,7 +11,7 @@ import {
   type TreeNode,
 } from "../src/lib/experiment";
 import { parseResult } from "../src/lib/jev.server";
-import { atomicComponents, isIsoDate, parseValue } from "../src/lib/json";
+import { parseValue } from "../src/lib/json";
 import { type Evaluator, growTree } from "../src/lib/planner";
 import { sample } from "../src/lib/sample";
 import { consumeStream } from "../src/lib/stream";
@@ -313,21 +315,21 @@ test("atomic eligibility validates dates and URLs strictly", () => {
   expect(isIsoDate("2026-02-30")).toBe(false);
   expect(isIsoDate("18 Sep 2026")).toBe(false);
   expect(isIsoDate("2026")).toBe(false);
-  expect(atomicComponents("https://cdn.example/me.png")).toEqual([
+  expect(eligibleAtomics("https://cdn.example/me.png")).toEqual([
     "value",
     "badge",
     "link",
     "avatar",
   ]);
-  expect(atomicComponents("http://example.com/page")).toEqual([
+  expect(eligibleAtomics("http://example.com/page")).toEqual([
     "value",
     "badge",
     "link",
   ]);
-  expect(atomicComponents("javascript:alert(1)")).toEqual(["value", "badge"]);
-  expect(atomicComponents("line\nbreak")).toEqual(["value"]);
-  expect(atomicComponents(42)).toEqual(["value", "badge"]);
-  expect(atomicComponents(null)).toEqual(["value"]);
+  expect(eligibleAtomics("javascript:alert(1)")).toEqual(["value", "badge"]);
+  expect(eligibleAtomics("line\nbreak")).toEqual(["value"]);
+  expect(eligibleAtomics(42)).toEqual(["value", "badge"]);
+  expect(eligibleAtomics(null)).toEqual(["value"]);
 });
 
 test("stream decoder handles split UTF-8 and detects truncated output", async () => {

@@ -1,7 +1,6 @@
 import { Effect, Schema } from "effect";
 import { InputError } from "./errors";
 import {
-  type AtomicName,
   type JsonPath,
   type JsonValue,
   JsonValueSchema,
@@ -128,38 +127,6 @@ export function childScopes(scope: Scope): Scope[] {
   }));
 }
 
-export function isTabular(value: JsonValue): value is JsonObject[] {
-  return (
-    Array.isArray(value) &&
-    value.length > 1 &&
-    value.every((item) => isObject(item) && Object.keys(item).length > 0)
-  );
-}
-
-export function columnsOf(rows: JsonObject[]): string[] {
-  return [...new Set(rows.flatMap((row) => Object.keys(row)))];
-}
-
-const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-const isoDateTime =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
-
-export function isIsoDate(value: JsonValue): value is string {
-  if (typeof value !== "string") return false;
-  if (!isoDate.test(value) && !isoDateTime.test(value)) return false;
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return false;
-  const year = Number(value.slice(0, 4));
-  const month = Number(value.slice(5, 7));
-  const day = Number(value.slice(8, 10));
-  const probe = new Date(Date.UTC(year, month - 1, day));
-  return (
-    probe.getUTCFullYear() === year &&
-    probe.getUTCMonth() === month - 1 &&
-    probe.getUTCDate() === day
-  );
-}
-
 export function httpUrl(value: JsonValue): URL | undefined {
   if (typeof value !== "string" || value.length > 2048) return undefined;
   try {
@@ -172,56 +139,8 @@ export function httpUrl(value: JsonValue): URL | undefined {
   }
 }
 
-const imageExtension = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
-const avatarHosts = new Set([
-  "avatars.githubusercontent.com",
-  "www.gravatar.com",
-  "gravatar.com",
-  "secure.gravatar.com",
-]);
-
-export function isImageUrl(value: JsonValue): value is string {
-  const url = httpUrl(value);
-  return (
-    url !== undefined &&
-    (imageExtension.test(url.pathname) || avatarHosts.has(url.hostname))
-  );
-}
-
-export function atomicComponents(value: JsonValue): AtomicName[] {
-  const options: AtomicName[] = ["value"];
-  if (
-    typeof value === "boolean" ||
-    typeof value === "number" ||
-    (typeof value === "string" &&
-      value.length > 0 &&
-      value.length <= 48 &&
-      !value.includes("\n"))
-  )
-    options.push("badge");
-  if (isIsoDate(value)) options.push("datetime");
-  if (httpUrl(value)) options.push("link");
-  if (isImageUrl(value)) options.push("avatar");
-  return options;
-}
-
 export function displayValue(value: JsonValue | undefined): string {
   if (value === undefined) return "—";
   if (typeof value === "string") return value;
   return JSON.stringify(value);
-}
-
-export function formatIsoDate(value: string): string {
-  const date = new Date(value);
-  const day = date.toISOString().slice(0, 10);
-  if (isoDate.test(value)) return day;
-  return `${day} ${date.toISOString().slice(11, 16)} UTC`;
-}
-
-export function initialsOf(label: string): string {
-  const words = label.split(/[\s_\-./]+/).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? "")
-    .join("");
 }
