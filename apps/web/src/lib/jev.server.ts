@@ -8,8 +8,8 @@ import {
   EvaluationResultSchema,
   ProbabilitySchema,
 } from "./experiment";
+import { isObject } from "./json";
 import type { Evaluator } from "./planner";
-import { isObject } from "./records";
 
 const probability = Schema.is(ProbabilitySchema);
 const isUsage = Schema.is(EvaluationResultSchema.fields.usage);

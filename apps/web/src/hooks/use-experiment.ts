@@ -1,8 +1,13 @@
 import { Effect, Either, Schema } from "effect";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { TransportError } from "../lib/errors";
-import type { GenerationMode, StreamEvent, TreeNode } from "../lib/experiment";
-import { type DataRecord, parseInput } from "../lib/records";
+import type {
+  GenerationMode,
+  JsonValue,
+  StreamEvent,
+  TreeNode,
+} from "../lib/experiment";
+import { parseInput } from "../lib/json";
 import { sample } from "../lib/sample";
 import { consumeStream } from "../lib/stream";
 
@@ -15,7 +20,7 @@ export type RunState =
 
 export type ExperimentState = {
   runId: number;
-  records: readonly DataRecord[];
+  input: JsonValue;
   nodes: readonly TreeNode[];
   mode: GenerationMode;
   run: RunState;
@@ -25,7 +30,7 @@ type Action =
   | {
       type: "start";
       runId: number;
-      records: DataRecord[];
+      input: JsonValue;
       mode: GenerationMode;
     }
   | { type: "event"; runId: number; event: StreamEvent }
@@ -35,7 +40,7 @@ type Action =
 
 const initialState: ExperimentState = {
   runId: 0,
-  records: [],
+  input: null,
   nodes: [],
   mode: "live",
   run: { kind: "idle" },
@@ -46,7 +51,7 @@ function reducer(state: ExperimentState, action: Action): ExperimentState {
     case "start":
       return {
         runId: action.runId,
-        records: action.records,
+        input: action.input,
         mode: action.mode,
         nodes: [],
         run: { kind: "running" },
@@ -106,14 +111,14 @@ function transportError(error: unknown): TransportError {
   });
 }
 
-function requestGeneration(records: DataRecord[], mode: GenerationMode) {
+function requestGeneration(input: JsonValue, mode: GenerationMode) {
   return Effect.gen(function* () {
     const response = yield* Effect.tryPromise({
       try: (signal) =>
         fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, records }),
+          body: JSON.stringify({ mode, input }),
           signal,
         }),
       catch: transportError,
@@ -177,13 +182,13 @@ export function useExperiment() {
     const controller = new AbortController();
     active.current = controller;
     const runId = ++nextRunId.current;
-    const records = parsed.right;
-    dispatch({ type: "start", runId, records, mode });
+    const value = parsed.right;
+    dispatch({ type: "start", runId, input: value, mode });
 
     const isCurrent = () =>
       active.current === controller && !controller.signal.aborted;
     const generation = Effect.gen(function* () {
-      const response = yield* requestGeneration(records, mode);
+      const response = yield* requestGeneration(value, mode);
       yield* consumeStream(response, (event) => {
         if (isCurrent()) dispatch({ type: "event", runId, event });
       });

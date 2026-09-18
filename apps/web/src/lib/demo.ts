@@ -1,14 +1,46 @@
 import { Effect } from "effect";
 import { EvaluationError } from "./errors";
 import type { Answer, Evaluation } from "./experiment";
+import { isObject } from "./json";
 import type { Evaluator } from "./planner";
 
-function demoAnswers(evaluation: Evaluation) {
-  const grouping = evaluation.questions.children;
-  const groupKey =
-    grouping?.type === "choice"
-      ? Object.keys(grouping.criteria).find((key) => key !== "records")
+function pick(preferences: string[], available: string[]): string {
+  const choice = preferences.find((name) => available.includes(name));
+  if (!choice) throw new Error("No demo choices available.");
+  return choice;
+}
+
+function componentPreferences(state: unknown): string[] {
+  const value = isObject(state) ? state.value : undefined;
+  const depth =
+    isObject(state) && isObject(state.node) ? Number(state.node.depth) : 0;
+  if (Array.isArray(value)) {
+    const uniform = value.every(isObject);
+    if (uniform && value.length > 6) return ["table", "details"];
+    if (uniform) return ["grid", "table", "details"];
+    return ["stack", "details"];
+  }
+  if (isObject(value))
+    return depth === 0 ? ["stack", "card", "details"] : ["card", "details"];
+  return ["datetime", "avatar", "link", "badge", "value"];
+}
+
+function childPreferences(state: unknown, id: string): string[] {
+  const index = Number(id.slice("child_".length));
+  const parent = isObject(state) ? state.value : undefined;
+  const child =
+    Array.isArray(parent) || isObject(parent)
+      ? Object.values(parent)[index]
       : undefined;
+  const short =
+    typeof child === "boolean" ||
+    (typeof child === "string" && child.length <= 24 && !/[\n:]/.test(child));
+  return short
+    ? ["datetime", "avatar", "link", "badge", "value"]
+    : ["datetime", "avatar", "link", "value", "badge"];
+}
+
+function demoAnswers(evaluation: Evaluation) {
   const answers: Record<string, Answer> = {};
   for (const [id, question] of Object.entries(evaluation.questions)) {
     if (question.type === "noul") {
@@ -16,13 +48,12 @@ function demoAnswers(evaluation: Evaluation) {
       continue;
     }
     const keys = Object.keys(question.criteria);
-    const choice =
+    const choice = pick(
       id === "component"
-        ? groupKey && "grid" in question.criteria
-          ? "grid"
-          : "card"
-        : (groupKey ?? keys[0]);
-    if (!choice) throw new Error("No demo choices available.");
+        ? componentPreferences(evaluation.state)
+        : childPreferences(evaluation.state, id),
+      keys,
+    );
     answers[id] = {
       type: "choice",
       choice,

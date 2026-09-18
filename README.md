@@ -1,6 +1,6 @@
 # Margherita
 
-A study in near-realtime UI generation with Jev. Paste JSON records and watch an interface grow from the root, with each node choosing its component, visible properties, and children.
+A study in near-realtime UI generation with Jev. Paste any JSON and watch an interface grow from the root, with each node choosing its component and whether its children get nodes of their own.
 
 [CI workflow](.github/workflows/ci.yml)
 
@@ -26,23 +26,24 @@ TYPESAFE_API_KEY=your-key-here
 
 This file is gitignored. Restart the server after changing it. The browser receives only a configured/not-configured flag; Jev requests and authentication run on the server.
 
-Paste an array of objects with unique string or numeric `id` properties, then select **Generate with Jev**. This sends the records to TypeSafe. **Run demo** exercises the same recursive planner and stream with deterministic local decisions and no AI calls. The supplied records are illustrative.
+Paste any JSON value (an object, an array, or a bare string), then select **Generate with Jev**. This sends the JSON to TypeSafe. **Run demo** exercises the same recursive planner and stream with deterministic local decisions and no AI calls. The supplied sample is illustrative.
 
-Open **Decision inspector** to select a node and see its inherited context, exact request, probabilities, bindings, duration, and token usage. **Stop generation** cancels the stream and pending upstream request while preserving the partial tree. A new run replaces that tree.
+Open **Decision inspector** to select a node and see its path, inherited context, exact request, probabilities, duration, and token usage. Nodes whose presentation was decided in their parent's request link back to that parent. **Stop generation** cancels the stream and pending upstream request while preserving the partial tree. A new run replaces that tree.
 
 ## How the tree grows
 
 `POST /api/generate` streams newline-delimited events through a TanStack Start server route. Ordinary React state updates render each event immediately. The experiment does not require async client components or React Server Components.
 
-The root receives all records. Each node gets the original input, its scoped records, its ancestors, and the tree so far. One Jev request asks independent questions about the component, visible fields, and hypothetical child grouping. Child-grouping answers are used only for containers; field answers are used only for leaves.
+Each node owns one path into the input, starting with the root at `$`. A node receives the original input, the value at its path, its ancestors, and the tree so far. One Jev request asks independent questions: which component to use, and, for each primitive child, how that child should look if this node becomes a container. Child answers are used only for containers.
 
-- Stack and grid nodes choose between one child per record and grouping by an existing scalar property. Code supplies only partitions that shrink each child's scope and preserve every record exactly once.
-- Card, Table, and property-list nodes bind directly to their scoped records. Field inclusion uses a provisional Noul cutoff of 0.5. If no fields pass, all fields are shown. IDs are always visible. Nested values render as JSON; the model never rewrites data.
-- Each pending node appears before its request starts. Its chosen component appears before children are evaluated, depth-first. Demo adds 300 ms per decision to make growth easy to observe; live mode has no artificial delay.
+- Stack, grid, and Card nodes are containers. Every immediate property or element becomes a child node, so coverage follows the structure of the input and nothing is dropped or duplicated. Primitive children (strings, numbers, booleans, null, and empty containers) are decided in the parent's request and appear immediately; object and array children get a request of their own.
+- Table (for arrays of objects) and property-list nodes are lossless leaves that render the value in place, with nested values as JSON. The model never rewrites data.
+- Primitive leaves render as text, a Badge, a formatted UTC date, a link, or an Avatar. Only strictly validated ISO 8601 strings are eligible for date formatting, and the original string is preserved in the tooltip. Only `http(s)` URLs are eligible for links; only image URLs are eligible for avatars.
+- After a container's decision, all its children appear at once: primitives already rendered, composites as pending placeholders that fill in depth-first. Demo adds 300 ms per decision to make growth easy to observe; live mode has no artificial delay.
 
-The first experiment supports 24 records, 48 KB of input, 40 distinct top-level properties, 32 nodes, and four tree levels. Node budgets can restrict available groupings. Reaching a limit forces a leaf, so data isn't silently dropped. Generation times out after three minutes; each Jev call has a 30-second timeout. Service errors preserve the partial tree and require an explicit retry.
+Jev calls scale with the number of objects and arrays, not with the number of values. The experiment supports 48 KB of input nested up to 12 levels, 48 Jev calls per run, 9 tree levels, and 32 immediate children per container. A node that cannot expand within those limits becomes a lossless leaf, so data isn't silently dropped. Generation times out after three minutes; each Jev call has a 30-second timeout. Service errors preserve the partial tree and require an explicit retry.
 
-The local catalog adapts shadcn Card, Table, Badge, and Skeleton markup to CSS, with stack/grid layouts and a property list. json-render remains a possible next step for a larger catalog, actions, or richer bindings; a small direct renderer keeps this experiment focused on Jev decisions.
+The local catalog adapts shadcn Card, Table, Badge, Avatar, and Skeleton markup to CSS, with stack/grid layouts and a property list. Grouping array elements by a shared property, which the record-array version offered, is deferred: it would need array scopes to carry an index subset alongside the path.
 
 This is a local experiment without authentication. Before provisioning a production TypeSafe secret, restrict access to the app so a public endpoint cannot spend that account's API quota. Provision production secrets separately from `.dev.vars`.
 
@@ -51,8 +52,8 @@ This is a local experiment without authentication. Before provisioning a product
 The app uses Effect for validated input, typed failures, cancellation, timeouts, and stream-reader cleanup. React and the HTTP route run those effects at their boundaries. Tree traversal remains an async generator so each pull emits one event and children are visited in order.
 
 - `lib/experiment.ts` defines shared event and Jev schemas. TypeScript types come from those schemas.
-- `lib/records.ts` validates input and binds original values. `lib/sample.ts` supplies the demo input.
-- `lib/node-plan.ts` builds questions and turns answers into component, field, and grouping decisions. `lib/planner.ts` owns traversal and budgets.
+- `lib/json.ts` validates input, resolves paths, enumerates child scopes, and decides which components a value is eligible for. `lib/sample.ts` supplies the demo input.
+- `lib/node-plan.ts` builds questions and turns answers into a component decision plus per-child presentations. `lib/planner.ts` owns traversal, budgets, and the order children appear.
 - `lib/jev.server.ts` calls TypeSafe. `lib/demo.ts` supplies deterministic decisions through the same evaluator contract.
 - `lib/generation.server.ts` owns HTTP validation and streamed responses. `lib/body.ts` reads bounded JSON bodies; `lib/stream.ts` decodes browser events and releases the reader on completion, failure, or interruption.
 - `hooks/use-experiment.ts` owns the run state and cancellation. `routes/index.tsx` composes the input, preview, and inspector panels; `components/generated-tree.tsx` renders the chosen components.
@@ -68,7 +69,7 @@ pnpm --filter @margherita/web exec playwright install chromium
 pnpm test
 ```
 
-Build before type-checking to generate TanStack's route tree. Tests start the production Workers preview and cover streamed growth, stopping and restarting, validation, mobile overflow, record coverage, recursion limits, truncated streams, and malformed Jev answers. Normal tests use the explicit demo mode or substitute only the external evaluator; they do not spend API quota.
+Build before type-checking to generate TanStack's route tree. Tests start the production Workers preview and cover streamed growth, stopping and restarting, validation, mobile overflow, path coverage, recursion limits, date and URL eligibility, truncated streams, and malformed Jev answers. Set `UPDATE_FIXTURES=1` to regenerate the planner contract fixture after an intentional prompt change. Normal tests use the explicit demo mode or substitute only the external evaluator; they do not spend API quota.
 
 Run `pnpm format` to apply formatting and import ordering.
 

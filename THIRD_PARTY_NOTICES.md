@@ -1,6 +1,6 @@
 # shadcn/ui
 
-The Card, Table, Badge, and Skeleton markup in `apps/web/src/components/ui.tsx` is adapted from [shadcn/ui](https://github.com/shadcn-ui/ui). Tailwind utilities are replaced by local CSS. The registry was consulted on September 17, 2026.
+The Card, Table, Badge, Avatar, and Skeleton markup in `apps/web/src/components/ui.tsx` is adapted from [shadcn/ui](https://github.com/shadcn-ui/ui). Tailwind utilities are replaced by local CSS. The registry was consulted on September 17, 2026.
 
 MIT License
 

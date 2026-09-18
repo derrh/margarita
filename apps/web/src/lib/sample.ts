@@ -1,50 +1,58 @@
-import type { DataRecord } from "./records";
+import type { JsonValue } from "./experiment";
 
-export const sample: DataRecord[] = [
-  {
-    id: "issue-17",
-    type: "Issue",
-    title: "Checkout failures",
-    status: "Critical",
-    events: 128,
-    detail: "Payment requests are timing out after 30 seconds.",
+export const sample: JsonValue = {
+  project: {
+    name: "Margherita",
+    repository: "https://github.com/derrh/margherita",
+    visibility: "public",
+    archived: false,
+    updatedAt: "2026-09-18T15:42:10Z",
   },
-  {
-    id: "issue-42",
-    type: "Issue",
-    title: "Slow search responses",
-    status: "Investigating",
-    events: 36,
-    detail: "Search latency increased after the latest release.",
+  owner: {
+    login: "derrh",
+    avatar: "https://avatars.githubusercontent.com/u/1066160?v=4",
+    role: "Maintainer",
   },
-  {
-    id: "meeting-1",
-    type: "Meeting",
-    title: "Design review",
-    time: "14:00",
-    duration: "45 minutes",
-    attendees: ["Avery", "Sam"],
+  pullRequests: [
+    {
+      id: 6,
+      title: "Harden dependency updates and production deployment",
+      state: "MERGED",
+      author: "derrh",
+      mergedAt: "2026-09-17T22:08:41Z",
+      changedFiles: 7,
+    },
+    {
+      id: 5,
+      title: "Initialize pnpm TanStack and Cloudflare foundation",
+      state: "MERGED",
+      author: "derrh",
+      mergedAt: "2026-09-17T18:30:12Z",
+      changedFiles: 21,
+    },
+  ],
+  incidents: [
+    {
+      id: "inc-17",
+      title: "Checkout failures",
+      severity: "Critical",
+      startedAt: "2026-09-18T09:14:00Z",
+      resolved: false,
+      detail: "Payment requests are timing out after 30 seconds.",
+    },
+    {
+      id: "inc-42",
+      title: "Slow search responses",
+      severity: "Investigating",
+      startedAt: "2026-09-18T11:02:00Z",
+      resolved: true,
+      detail: "Search latency increased after the latest release.",
+    },
+  ],
+  today: {
+    date: "2026-09-18",
+    meetings: ["Design review at 14:00", "Release check-in at 16:30"],
+    requests: 18420,
+    errorRate: "0.7%",
   },
-  {
-    id: "meeting-2",
-    type: "Meeting",
-    title: "Release check-in",
-    time: "16:30",
-    duration: "20 minutes",
-    attendees: ["Riley", "Sam"],
-  },
-  {
-    id: "metric-1",
-    type: "Metric",
-    title: "Requests today",
-    value: 18420,
-    change: "+12%",
-  },
-  {
-    id: "metric-2",
-    type: "Metric",
-    title: "Error rate",
-    value: "0.7%",
-    change: "−0.2%",
-  },
-];
+};

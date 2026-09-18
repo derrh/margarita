@@ -92,8 +92,8 @@ test("truncated streams preserve delivered nodes and release the reader", async 
       id: "node-0",
       parentId: null,
       depth: 0,
-      label: "Overview",
-      recordIds: ["one"],
+      label: "Root",
+      path: [],
       status: "pending",
     },
   };
@@ -136,7 +136,7 @@ test("aborting an in-flight evaluation runs its finalizer and emits no ready nod
     );
   const controller = new AbortController();
   const iterator = growTree({
-    records: [{ id: "one", value: 1 }],
+    input: { one: 1 },
     evaluate,
     signal: controller.signal,
   });

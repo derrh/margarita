@@ -18,9 +18,10 @@ export function PreviewPanel({
   state: ExperimentState;
   stop: () => void;
 }) {
-  const { nodes, records, run, mode, runId } = state;
+  const { nodes, input, run, mode, runId } = state;
   const running = run.kind === "running";
   const ready = nodes.filter((node) => node.status === "ready");
+  const decided = nodes.filter((node) => node.status !== "pending");
   const tokens = ready.reduce(
     (sum, node) =>
       sum + node.result.usage.input_tokens + node.result.usage.output_tokens,
@@ -50,7 +51,7 @@ export function PreviewPanel({
         />
         <span>{status}</span>
         <span className="run-stats">
-          {ready.length} nodes
+          {decided.length} nodes · {ready.length} calls
           {run.kind === "done"
             ? ` · ${(run.durationMs / 1000).toFixed(1)}s`
             : ""}
@@ -81,13 +82,13 @@ export function PreviewPanel({
             <span>Use the sample or paste your own JSON.</span>
           </div>
         ) : (
-          <GeneratedTree nodes={nodes} records={records} stopped={!running} />
+          <GeneratedTree nodes={nodes} input={input} stopped={!running} />
         )}
       </div>
       {run.kind === "done" && run.limited && (
         <p className="limit-note">
-          A depth or node limit restricted further branching. Remaining records
-          are displayed in leaf components.
+          A depth, call, or child-count limit stopped further branching.
+          Remaining values are displayed in leaf components.
         </p>
       )}
       <DecisionInspector key={runId} nodes={nodes} />

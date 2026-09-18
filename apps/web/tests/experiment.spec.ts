@@ -1,10 +1,16 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
-import { type Answer, limits, type StreamEvent } from "../src/lib/experiment";
+import {
+  type Answer,
+  type JsonValue,
+  limits,
+  type StreamEvent,
+  type TreeNode,
+} from "../src/lib/experiment";
 import { parseResult } from "../src/lib/jev.server";
+import { atomicComponents, isIsoDate, parseValue } from "../src/lib/json";
 import { type Evaluator, growTree } from "../src/lib/planner";
-import { type DataRecord, parseRecords } from "../src/lib/records";
 import { sample } from "../src/lib/sample";
 import { consumeStream } from "../src/lib/stream";
 
@@ -15,15 +21,26 @@ test("demo grows parent-first through the production Workers stream", async ({
   await page.getByRole("button", { name: "Run demo", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Growing the tree");
   await expect(page.locator('[data-node-id="node-0"]')).toBeVisible();
-  await expect(page.getByTestId("pending-node")).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Tree complete");
-  await expect(page.getByTestId("generated-node")).toHaveCount(4);
-  await expect(page.locator(".preview-canvas")).toContainText(
-    "Checkout failures",
-  );
-  await expect(page.locator(".preview-canvas")).toContainText("Design review");
+  await expect(page.getByTestId("pending-node").first()).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Tree complete", {
+    timeout: 15_000,
+  });
+  const canvas = page.locator(".preview-canvas");
+  await expect(canvas).toContainText("Checkout failures");
+  await expect(canvas).toContainText("Design review at 14:00");
+  await expect(canvas.locator('[data-component="badge"]')).toContainText([
+    "MERGED",
+  ]);
+  await expect(
+    canvas.locator('time[datetime="2026-09-18T15:42:10Z"]'),
+  ).toHaveText("2026-09-18 15:42 UTC");
+  await expect(
+    canvas.getByRole("link", { name: "https://github.com/derrh/margherita" }),
+  ).toHaveAttribute("target", "_blank");
+  await expect(canvas.locator('[data-component="avatar"] img')).toHaveCount(1);
+  await expect(page.getByTestId("pending-node")).toHaveCount(0);
   await page.getByText("Decision inspector", { exact: false }).click();
-  await page.getByRole("button", { name: "node-0 grid" }).click();
+  await page.getByRole("button", { name: "node-0 stack" }).click();
   await page.getByText("Request state & questions", { exact: true }).click();
   await expect(
     page.locator(".decision-detail details[open] pre"),
@@ -42,56 +59,57 @@ test("stop preserves the partial tree and a new run replaces it", async ({
   await page.getByRole("button", { name: "Stop generation" }).click();
   await expect(page.getByRole("status")).toContainText("Generation stopped");
   await page
-    .getByLabel("JSON records")
-    .fill(
-      JSON.stringify([
-        { id: "new", nested: { hello: "world" }, enabled: false },
-      ]),
-    );
+    .getByLabel("JSON input")
+    .fill(JSON.stringify({ hello: "world", nested: { a: [1] }, on: false }));
   await page.getByRole("button", { name: "Run demo", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Tree complete");
-  await expect(page.getByTestId("generated-node")).toHaveCount(1);
-  await expect(page.locator(".preview-canvas")).toContainText(
-    '{"hello":"world"}',
-  );
+  await expect(page.getByTestId("generated-node")).toHaveCount(3);
+  await expect(page.getByTestId("leaf-field")).toHaveCount(3);
+  await expect(page.locator(".preview-canvas")).toContainText("world");
   await expect(page.locator(".preview-canvas")).toContainText("false");
   await expect(page.locator(".preview-canvas")).not.toContainText(
     "Checkout failures",
   );
 });
 
-test("rejects bad JSON and duplicate IDs before starting", async ({
+test("accepts any JSON value, including a bare string", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("JSON input").fill('"just a string"');
+  await page.getByRole("button", { name: "Run demo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Tree complete");
+  await expect(page.getByTestId("leaf-field")).toHaveCount(1);
+  await expect(page.getByTestId("leaf-field")).toContainText("just a string");
+});
+
+test("rejects bad JSON and missing input before starting", async ({
   page,
   request,
 }) => {
   await page.goto("/");
-  await page.getByLabel("JSON records").fill("[");
+  await page.getByLabel("JSON input").fill("[");
   await page.getByRole("button", { name: "Run demo", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("valid JSON");
   const response = await request.post("/api/generate", {
-    data: { mode: "demo", records: [{ id: "x" }, { id: "x" }] },
+    data: { mode: "demo" },
   });
   expect(response.status()).toBe(400);
   expect(await response.json()).toEqual({
-    error: "Duplicate id: x. Give each object a unique id.",
+    error: "Send the JSON to render as input.",
   });
-  expect(Effect.runSync(parseRecords([{ id: 1 }, { id: "1" }]))).toHaveLength(
-    2,
-  );
-  expect(() => Effect.runSync(parseRecords([{ id: "" }]))).toThrow("nonempty");
+  let deep: JsonValue = 1;
+  for (let level = 0; level <= limits.inputDepth; level++) deep = [deep];
+  expect(() => Effect.runSync(parseValue(deep))).toThrow("nesting");
+  expect(Effect.runSync(parseValue(null))).toBeNull();
 });
 
 test("rejects oversized and cross-origin requests", async ({ request }) => {
   const oversized = await request.post("/api/generate", {
-    data: {
-      mode: "demo",
-      records: [{ id: "x", data: "x".repeat(limits.bytes) }],
-    },
+    data: { mode: "demo", input: { data: "x".repeat(limits.bytes) } },
   });
   expect(oversized.status()).toBe(400);
   const crossOrigin = await request.post("/api/generate", {
     headers: { Origin: "https://other.example" },
-    data: { mode: "demo", records: sample },
+    data: { mode: "demo", input: sample },
   });
   expect(crossOrigin.status()).toBe(403);
 });
@@ -117,7 +135,7 @@ test("shows a live API error without pretending it generated a tree", async ({
   ).toBeEnabled();
 });
 
-const branching: Evaluator = (evaluation) =>
+const expanding: Evaluator = (evaluation) =>
   Effect.sync(() => {
     const answers: Record<string, Answer> = {};
     for (const [id, question] of Object.entries(evaluation.questions)) {
@@ -128,10 +146,10 @@ const branching: Evaluator = (evaluation) =>
       const keys = Object.keys(question.criteria);
       const choice =
         id === "component"
-          ? "stack" in question.criteria
-            ? "stack"
-            : "table"
-          : (keys.find((key) => key !== "records") ?? keys[0]);
+          ? ["stack", "table", "details", "badge", "value"].find((name) =>
+              keys.includes(name),
+            )
+          : keys.at(-1);
       if (!choice) throw new Error("Missing choices");
       answers[id] = {
         type: "choice",
@@ -145,82 +163,140 @@ const branching: Evaluator = (evaluation) =>
     return { answers, usage: { input_tokens: 1, output_tokens: 1 } };
   });
 
-test("planner preserves its event, prompt, and binding contract", async () => {
-  const records: DataRecord[] = [
-    { id: 1, kind: "issue", title: "Checkout", nested: { count: 2 } },
-    { id: "1", kind: "issue", title: "Search", active: false },
-    { id: "meeting", kind: "meeting", title: "Review", time: "14:00" },
-  ];
+async function collect(input: JsonValue, evaluate = expanding) {
   const events: StreamEvent[] = [];
   for await (const event of growTree({
-    records,
-    evaluate: branching,
-    signal: new AbortController().signal,
-  })) {
-    if (event.type === "node" && event.node.status === "ready") {
-      events.push({ ...event, node: { ...event.node, durationMs: 0 } });
-    } else if (event.type === "done") {
-      events.push({ ...event, durationMs: 0 });
-    } else events.push(event);
-  }
-  const baseline: unknown = JSON.parse(
-    readFileSync(
-      new URL("./fixtures/planner-contract.json", import.meta.url),
-      "utf8",
-    ),
-  );
-  expect(events).toEqual(baseline);
-});
-
-test("recursive partitions preserve every record exactly once and obey budgets", async () => {
-  const records: DataRecord[] = Array.from({ length: 24 }, (_, i) => ({
-    id: i,
-    team: i % 2,
-    region: i % 3,
-    service: i % 4,
-    message: `record ${i}`,
-  }));
-  const events: StreamEvent[] = [];
-  for await (const event of growTree({
-    records,
-    evaluate: branching,
+    input,
+    evaluate,
     signal: new AbortController().signal,
   }))
     events.push(event);
-  const nodes = events.flatMap((event) =>
-    event.type === "node" && event.node.status === "ready" ? [event.node] : [],
+  return events;
+}
+
+function decidedNodes(events: StreamEvent[]) {
+  const latest = new Map<string, TreeNode>();
+  for (const event of events)
+    if (event.type === "node") latest.set(event.node.id, event.node);
+  return [...latest.values()].filter((node) => node.status !== "pending");
+}
+
+test("planner preserves its event, prompt, and binding contract", async () => {
+  const input: JsonValue = {
+    title: "Checkout",
+    open: true,
+    updatedAt: "2026-09-18T10:00:00Z",
+    url: "https://example.com/checkout",
+    rows: [
+      { id: 1, kind: "issue" },
+      { id: 2, kind: "meeting" },
+    ],
+    nested: { count: 2, tags: [] },
+  };
+  const events = (await collect(input)).map((event) => {
+    if (event.type === "node" && event.node.status === "ready")
+      return { ...event, node: { ...event.node, durationMs: 0 } };
+    if (event.type === "done") return { ...event, durationMs: 0 };
+    return event;
+  });
+  const fixture = new URL("./fixtures/planner-contract.json", import.meta.url);
+  if (process.env.UPDATE_FIXTURES || !existsSync(fixture))
+    writeFileSync(fixture, `${JSON.stringify(events, null, 2)}\n`);
+  const baseline: unknown = JSON.parse(readFileSync(fixture, "utf8"));
+  expect(events).toEqual(baseline);
+});
+
+test("expansion covers every input path exactly once and obeys budgets", async () => {
+  const input: JsonValue = {
+    teams: Array.from({ length: 6 }, (_, team) => ({
+      name: `Team ${team}`,
+      members: Array.from({ length: 4 }, (_, member) => ({
+        login: `user-${team}-${member}`,
+        active: member % 2 === 0,
+        joined: `2026-01-0${(member % 9) + 1}`,
+        profile: { bio: "x".repeat(member), links: ["https://a.example"] },
+      })),
+    })),
+    empty: {},
+    nothing: null,
+  };
+  const events = await collect(input);
+  const nodes = decidedNodes(events);
+  const done = events.at(-1);
+  expect(done?.type).toBe("done");
+  if (done?.type !== "done") return;
+  expect(done.calls).toBe(
+    nodes.filter((node) => node.status === "ready").length,
   );
-  expect(nodes.length).toBeLessThanOrEqual(limits.nodes);
+  expect(done.calls).toBeLessThanOrEqual(limits.calls);
   expect(Math.max(...nodes.map((node) => node.depth))).toBeLessThanOrEqual(
     limits.depth,
   );
-  const leaves = nodes.filter((node) => node.decision.children === "none");
-  expect(leaves.flatMap((node) => node.recordIds).sort()).toEqual(
-    records.map((record) => record.id).sort(),
-  );
-  for (const node of nodes.filter((node) => node.parentId !== null)) {
-    const parent = nodes.find((candidate) => candidate.id === node.parentId);
-    expect(parent).toBeDefined();
-    expect(parent?.recordIds.length).toBeGreaterThan(node.recordIds.length);
-    expect(node.evaluation.state).toMatchObject({
-      input: records,
-      ancestors: expect.arrayContaining([
-        expect.objectContaining({ id: parent?.id }),
-      ]),
-    });
+
+  type Path = (string | number)[];
+  const leafPaths = nodes
+    .filter((node) => !node.decision.expanded)
+    .map((node) => node.path);
+  const primitivePaths: Path[] = [];
+  const walk = (value: JsonValue, path: Path) => {
+    if (value !== null && typeof value === "object") {
+      const entries = Array.isArray(value)
+        ? value.map((item, index): [number, JsonValue] => [index, item])
+        : Object.entries(value);
+      if (entries.length > 0) {
+        for (const [key, child] of entries) walk(child, [...path, key]);
+        return;
+      }
+    }
+    primitivePaths.push(path);
+  };
+  walk(input, []);
+  const isPrefix = (prefix: Path, path: Path) =>
+    prefix.length <= path.length &&
+    prefix.every((segment, index) => segment === path[index]);
+  for (const primitive of primitivePaths) {
+    const owners = leafPaths.filter((leaf) => isPrefix(leaf, primitive));
+    expect(owners, `owners of ${JSON.stringify(primitive)}`).toHaveLength(1);
   }
-  expect(events.at(-1)?.type).toBe("done");
+
+  for (const node of nodes) {
+    if (node.parentId === null) continue;
+    const parent = nodes.find((candidate) => candidate.id === node.parentId);
+    expect(parent?.status).toBe("ready");
+    expect(node.path.slice(0, -1)).toEqual(parent?.path);
+    if (node.status === "derived") expect(node.decidedBy).toBe(parent?.id);
+    if (node.status === "ready")
+      expect(node.evaluation.state).toMatchObject({
+        input,
+        ancestors: expect.arrayContaining([
+          expect.objectContaining({ id: parent?.id }),
+        ]),
+      });
+  }
+});
+
+test("too many immediate children forces a lossless leaf", async () => {
+  const input: JsonValue = Object.fromEntries(
+    Array.from({ length: limits.children + 1 }, (_, i) => [`key${i}`, i]),
+  );
+  const events = await collect(input);
+  const [root] = decidedNodes(events);
+  expect(root?.status).toBe("ready");
+  expect(root?.decision).toEqual({ component: "details", expanded: false });
+  if (root?.status === "ready")
+    expect(Object.keys(root.evaluation.questions)).toEqual(["component"]);
+  expect(events.at(-1)).toMatchObject({ type: "done", limited: true });
 });
 
 test("cancellation prevents the next evaluation", async () => {
   const controller = new AbortController();
   let calls = 0;
   const iterator = growTree({
-    records: sample,
+    input: sample,
     signal: controller.signal,
     evaluate: (evaluation) => {
       calls++;
-      return branching(evaluation);
+      return expanding(evaluation);
     },
   });
   await iterator.next();
@@ -228,6 +304,30 @@ test("cancellation prevents the next evaluation", async () => {
   controller.abort();
   await expect(iterator.next()).rejects.toThrow();
   expect(calls).toBe(1);
+});
+
+test("atomic eligibility validates dates and URLs strictly", () => {
+  expect(isIsoDate("2026-09-18")).toBe(true);
+  expect(isIsoDate("2026-09-18T10:00Z")).toBe(true);
+  expect(isIsoDate("2026-09-18T10:00:00.250+02:00")).toBe(true);
+  expect(isIsoDate("2026-02-30")).toBe(false);
+  expect(isIsoDate("18 Sep 2026")).toBe(false);
+  expect(isIsoDate("2026")).toBe(false);
+  expect(atomicComponents("https://cdn.example/me.png")).toEqual([
+    "value",
+    "badge",
+    "link",
+    "avatar",
+  ]);
+  expect(atomicComponents("http://example.com/page")).toEqual([
+    "value",
+    "badge",
+    "link",
+  ]);
+  expect(atomicComponents("javascript:alert(1)")).toEqual(["value", "badge"]);
+  expect(atomicComponents("line\nbreak")).toEqual(["value"]);
+  expect(atomicComponents(42)).toEqual(["value", "badge"]);
+  expect(atomicComponents(null)).toEqual(["value"]);
 });
 
 test("stream decoder handles split UTF-8 and detects truncated output", async () => {
@@ -238,7 +338,7 @@ test("stream decoder handles split UTF-8 and detects truncated output", async ()
       parentId: null,
       depth: 0,
       label: "Café",
-      recordIds: ["x"],
+      path: ["café"],
       status: "pending",
     },
   };
@@ -312,9 +412,12 @@ test("mobile layout contains long values without horizontal page overflow", asyn
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page
-    .getByLabel("JSON records")
-    .fill(JSON.stringify([{ id: "long", text: "value".repeat(100) }]));
+  await page.getByLabel("JSON input").fill(
+    JSON.stringify({
+      text: "value".repeat(100),
+      url: `https://example.com/${"path/".repeat(40)}`,
+    }),
+  );
   await page.getByRole("button", { name: "Run demo", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Tree complete");
   expect(

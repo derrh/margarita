@@ -4,8 +4,8 @@ import { demoEvaluator } from "./demo";
 import { InputError } from "./errors";
 import { limits, type StreamEvent } from "./experiment";
 import { jevEvaluator } from "./jev.server";
+import { isObject, parseValue } from "./json";
 import { growTree } from "./planner";
-import { isObject, parseRecords } from "./records";
 
 function parseRequest(request: Request) {
   return Effect.gen(function* () {
@@ -15,8 +15,12 @@ function parseRequest(request: Request) {
         new InputError({ message: "Choose live or demo mode." }),
       );
     }
-    const records = yield* parseRecords(value.records);
-    return { records, mode: value.mode };
+    if (!Object.hasOwn(value, "input"))
+      return yield* Effect.fail(
+        new InputError({ message: "Send the JSON to render as input." }),
+      );
+    const input = yield* parseValue(value.input);
+    return { input, mode: value.mode };
   });
 }
 
@@ -54,7 +58,7 @@ function treeResponse(
           encode({
             type: "error",
             message: signal.aborted
-              ? "Generation timed out. The partial tree is preserved; try fewer records."
+              ? "Generation timed out. The partial tree is preserved; try a smaller input."
               : error instanceof Error
                 ? error.message
                 : "Generation failed. Try again.",
@@ -86,7 +90,7 @@ export async function generateResponse(request: Request): Promise<Response> {
   if (Either.isLeft(input)) {
     return Response.json({ error: input.left.message }, { status: 400 });
   }
-  const { records, mode } = input.right;
+  const { input: value, mode } = input.right;
   const key = process.env.TYPESAFE_API_KEY;
   if (mode === "live" && !key) {
     return Response.json(
@@ -104,7 +108,7 @@ export async function generateResponse(request: Request): Promise<Response> {
     AbortSignal.timeout(180_000),
   ]);
   const iterator = growTree({
-    records,
+    input: value,
     evaluate: mode === "live" && key ? jevEvaluator(key) : demoEvaluator,
     signal,
   });

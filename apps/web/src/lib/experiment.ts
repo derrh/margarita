@@ -1,6 +1,12 @@
 import { Schema } from "effect";
 
-export const limits = { records: 24, bytes: 48_000, nodes: 32, depth: 3 };
+export const limits = {
+  bytes: 48_000,
+  inputDepth: 12,
+  depth: 8,
+  calls: 48,
+  children: 32,
+};
 export type GenerationMode = "live" | "demo";
 export type JsonValue =
   | string
@@ -19,35 +25,50 @@ export const JsonValueSchema: Schema.Schema<JsonValue> = Schema.suspend(() =>
     Schema.Record({ key: Schema.String, value: JsonValueSchema }),
   ),
 );
-const Identifier = Schema.Union(
-  Schema.String,
-  Schema.Number.pipe(Schema.finite()),
+export const JsonPathSchema = Schema.mutable(
+  Schema.Array(
+    Schema.Union(
+      Schema.String,
+      Schema.Number.pipe(Schema.int(), Schema.nonNegative()),
+    ),
+  ),
 );
+export type JsonPath = typeof JsonPathSchema.Type;
 export const ProbabilitySchema = Schema.Number.pipe(Schema.between(0, 1));
 const Count = Schema.Number.pipe(Schema.int(), Schema.nonNegative());
-const Strings = Schema.mutable(Schema.Array(Schema.String));
 const StringMap = Schema.Record({ key: Schema.String, value: Schema.String });
 
-export const ComponentSchema = Schema.Literal(
-  "stack",
-  "grid",
-  "card",
-  "table",
-  "details",
+export const ContainerSchema = Schema.Literal("stack", "grid", "card");
+export const CompositeLeafSchema = Schema.Literal("table", "details");
+export const AtomicSchema = Schema.Literal(
+  "value",
+  "badge",
+  "datetime",
+  "link",
+  "avatar",
 );
+export const ComponentSchema = Schema.Union(
+  ContainerSchema,
+  CompositeLeafSchema,
+  AtomicSchema,
+);
+export type ContainerName = typeof ContainerSchema.Type;
+export type AtomicName = typeof AtomicSchema.Type;
 export type ComponentName = typeof ComponentSchema.Type;
+export const isContainer = Schema.is(ContainerSchema);
+export const isAtomicComponent = Schema.is(AtomicSchema);
+
 export const NodeContextSchema = Schema.Struct({
   id: Schema.String,
   parentId: Schema.NullOr(Schema.String),
   depth: Count,
   label: Schema.String,
-  recordIds: Schema.mutable(Schema.Array(Identifier)),
+  path: JsonPathSchema,
 });
 export type NodeContext = typeof NodeContextSchema.Type;
 export const DecisionSchema = Schema.Struct({
   component: ComponentSchema,
-  fields: Strings,
-  children: Schema.String,
+  expanded: Schema.Boolean,
 });
 export type Decision = typeof DecisionSchema.Type;
 export const QuestionSchema = Schema.Union(
@@ -91,14 +112,23 @@ export const ReadyNodeSchema = Schema.Struct({
   durationMs: Schema.Number,
 });
 export type ReadyNode = typeof ReadyNodeSchema.Type;
+export const DerivedNodeSchema = Schema.Struct({
+  ...NodeContextSchema.fields,
+  status: Schema.Literal("derived"),
+  decision: DecisionSchema,
+  decidedBy: Schema.String,
+});
+export type DerivedNode = typeof DerivedNodeSchema.Type;
 export const TreeNodeSchema = Schema.Union(
   Schema.Struct({
     ...NodeContextSchema.fields,
     status: Schema.Literal("pending"),
   }),
   ReadyNodeSchema,
+  DerivedNodeSchema,
 );
 export type TreeNode = typeof TreeNodeSchema.Type;
+export type DecidedNode = ReadyNode | DerivedNode;
 export const StreamEventSchema = Schema.Union(
   Schema.Struct({ type: Schema.Literal("node"), node: TreeNodeSchema }),
   Schema.Struct({

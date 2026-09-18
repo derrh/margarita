@@ -1,6 +1,15 @@
 import { useState } from "react";
 import type { TreeNode } from "../lib/experiment";
 
+function describePath(path: TreeNode["path"]): string {
+  if (path.length === 0) return "$";
+  return `$${path
+    .map((segment) =>
+      typeof segment === "number" ? `[${segment}]` : `.${segment}`,
+    )
+    .join("")}`;
+}
+
 export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = nodes.find((node) => node.id === selectedId) ?? nodes.at(-1);
@@ -8,7 +17,7 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
   return (
     <details className="inspector">
       <summary>
-        Decision inspector <span>{ready.length} decisions</span>
+        Decision inspector <span>{ready.length} Jev decisions</span>
       </summary>
       <div className="inspector-body">
         <nav aria-label="Generated nodes">
@@ -18,7 +27,7 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
             nodes.map((node) => (
               <button
                 type="button"
-                className={selected?.id === node.id ? "selected" : ""}
+                className={`${selected?.id === node.id ? "selected" : ""} ${node.status === "derived" ? "derived" : ""}`}
                 style={{ paddingLeft: `${12 + node.depth * 14}px` }}
                 key={node.id}
                 onClick={() => setSelectedId(node.id)}
@@ -26,9 +35,9 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
               >
                 <span>{node.id}</span>
                 <strong>
-                  {node.status === "ready"
-                    ? node.decision.component
-                    : "pending"}
+                  {node.status === "pending"
+                    ? "pending"
+                    : node.decision.component}
                 </strong>
               </button>
             ))
@@ -39,28 +48,47 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
             <>
               <h3>{selected.label}</h3>
               <p className="muted">
-                {selected.recordIds.length} records · depth {selected.depth}
+                <code>{describePath(selected.path)}</code> · depth{" "}
+                {selected.depth}
                 {selected.status === "ready"
                   ? ` · ${selected.durationMs}ms`
                   : ""}
               </p>
+              {selected.status === "derived" && (
+                <dl className="decision-summary">
+                  <div>
+                    <dt>Component</dt>
+                    <dd>{selected.decision.component}</dd>
+                  </div>
+                  <div>
+                    <dt>Decided by</dt>
+                    <dd>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => setSelectedId(selected.decidedBy)}
+                      >
+                        {selected.decidedBy}
+                      </button>{" "}
+                      in the same request as its siblings
+                    </dd>
+                  </div>
+                </dl>
+              )}
               {selected.status === "ready" && (
                 <>
                   <dl className="decision-summary">
                     <div>
-                      <dt>Bindings</dt>
-                      <dd>{selected.recordIds.join(", ")}</dd>
-                    </div>
-                    <div>
-                      <dt>Fields</dt>
-                      <dd>
-                        {selected.decision.fields.join(", ") ||
-                          "Delegated to children"}
-                      </dd>
+                      <dt>Component</dt>
+                      <dd>{selected.decision.component}</dd>
                     </div>
                     <div>
                       <dt>Children</dt>
-                      <dd>{selected.decision.children}</dd>
+                      <dd>
+                        {selected.decision.expanded
+                          ? `${nodes.filter((node) => node.parentId === selected.id).length} nodes, one per immediate child`
+                          : "None, this is a leaf"}
+                      </dd>
                     </div>
                   </dl>
                   <details>

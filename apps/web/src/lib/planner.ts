@@ -3,24 +3,25 @@ import type { EvaluationError } from "./errors";
 import {
   type Evaluation,
   type EvaluationResult,
+  type JsonValue,
   limits,
   type NodeContext,
   type StreamEvent,
   type TreeNode,
 } from "./experiment";
-import { bindDecision, type Group, planNode } from "./node-plan";
-import type { DataRecord } from "./records";
+import { isComposite, type Scope } from "./json";
+import { bindDecision, planNode } from "./node-plan";
 
 export type Evaluator = (
   evaluation: Evaluation,
 ) => Effect.Effect<EvaluationResult, EvaluationError>;
 
 export async function* growTree({
-  records,
+  input,
   evaluate,
   signal,
 }: {
-  records: DataRecord[];
+  input: JsonValue;
   evaluate: Evaluator;
   signal: AbortSignal;
 }): AsyncGenerator<StreamEvent> {
@@ -29,26 +30,32 @@ export async function* growTree({
   let calls = 0;
   let limited = false;
 
-  async function* visit(
-    group: Group,
+  function register(
+    scope: Scope,
     parentId: string | null,
     depth: number,
-    ancestors: TreeNode[],
-    budget: number,
-  ): AsyncGenerator<StreamEvent> {
-    signal.throwIfAborted();
+  ): { context: NodeContext; position: number; pending: TreeNode } {
     const context: NodeContext = {
       id: `node-${tree.length}`,
       parentId,
       depth,
-      label: group.label,
-      recordIds: group.records.map((record) => record.id),
+      label: scope.label,
+      path: scope.path,
     };
     const pending: TreeNode = { ...context, status: "pending" };
-    const position = tree.length;
     tree.push(pending);
-    yield { type: "node", node: pending };
-    const plan = planNode({ records, group, context, ancestors, tree, budget });
+    return { context, position: tree.length - 1, pending };
+  }
+
+  async function* visit(
+    scope: Scope,
+    context: NodeContext,
+    position: number,
+    ancestors: TreeNode[],
+    budget: number,
+  ): AsyncGenerator<StreamEvent> {
+    signal.throwIfAborted();
+    const plan = planNode({ input, scope, context, ancestors, tree, budget });
     const decision = Effect.gen(function* () {
       const requestStarted = Date.now();
       const result = yield* evaluate(plan.evaluation);
@@ -72,18 +79,46 @@ export async function* growTree({
     };
     tree[position] = node;
     yield { type: "node", node };
-    if (binding.groups.length > 0) {
-      const childBudget = Math.floor((budget - 1) / binding.groups.length);
-      for (const child of binding.groups)
-        yield* visit(
-          child,
-          node.id,
-          depth + 1,
-          [...ancestors, node],
-          childBudget,
-        );
-    } else if (group.records.length > 1 && !plan.canBranch) limited = true;
+    if (!binding.decision.expanded) {
+      if (isComposite(scope.value) && !plan.canExpand) limited = true;
+      return;
+    }
+    const pending: {
+      scope: Scope;
+      context: NodeContext;
+      position: number;
+    }[] = [];
+    for (const child of binding.children) {
+      signal.throwIfAborted();
+      const registered = register(child.scope, node.id, node.depth + 1);
+      if (child.atomic) {
+        const derived: TreeNode = {
+          ...registered.context,
+          status: "derived",
+          decision: { component: child.atomic, expanded: false },
+          decidedBy: node.id,
+        };
+        tree[registered.position] = derived;
+        yield { type: "node", node: derived };
+      } else {
+        pending.push({ scope: child.scope, ...registered });
+        yield { type: "node", node: registered.pending };
+      }
+    }
+    const childBudget = Math.floor((budget - 1) / Math.max(pending.length, 1));
+    for (const child of pending)
+      yield* visit(
+        child.scope,
+        child.context,
+        child.position,
+        [...ancestors, node],
+        childBudget,
+      );
   }
-  yield* visit({ label: "Overview", records }, null, 0, [], limits.nodes);
+
+  const root: Scope = { path: [], label: "Root", value: input };
+  const { context, position, pending } = register(root, null, 0);
+  yield { type: "node", node: pending };
+  yield* visit(root, context, position, [], limits.calls);
   yield { type: "done", durationMs: Date.now() - started, calls, limited };
 }

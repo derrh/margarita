@@ -29,9 +29,9 @@ export function InputPanel({
           Load sample
         </button>
       </div>
-      <label htmlFor="json-input">JSON records</label>
+      <label htmlFor="json-input">JSON input</label>
       <p className="field-help" id="input-help">
-        An array of objects. Each needs a unique <code>id</code>.
+        Any JSON value: an object, an array, or a nested mix.
       </p>
       <textarea
         id="json-input"
@@ -42,7 +42,7 @@ export function InputPanel({
         disabled={running}
       />
       <div className="editor-footer" id="input-limits">
-        <span>Up to 24 records · 48 KB</span>
+        <span>Up to 48 KB · 12 levels deep</span>
         <span>JSON</span>
       </div>
       <div className="input-actions">
@@ -79,13 +79,15 @@ export function InputPanel({
       <details className="catalog">
         <summary>The component catalog</summary>
         <p>
-          Jev chooses a stack or grid to create children, or a Card, Table, or
-          property list to display records. Badges identify records; Skeletons
-          mark pending decisions.
+          Each node owns one path into the input. Jev chooses a stack, grid, or
+          Card to give every immediate child its own node, or a Table or
+          property list to render the value in place. Primitive children become
+          text, a Badge, a formatted date, a link, or an Avatar, decided in the
+          parent's request.
         </p>
         <p>
-          Children inherit the input, their record IDs, ancestor decisions, and
-          the tree so far. Runs stop at 32 nodes or 4 levels.
+          Children inherit the input, their path, ancestor decisions, and the
+          tree so far. Runs stop at 48 Jev calls or 9 levels.
         </p>
       </details>
     </section>

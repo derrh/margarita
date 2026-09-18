@@ -1,17 +1,35 @@
 import type { ReactNode } from "react";
-import type { ReadyNode, TreeNode } from "../lib/experiment";
-import { type DataRecord, displayValue, fieldValue } from "../lib/records";
-import { Badge, Card, CardContent, CardHeader, Skeleton, Table } from "./ui";
+import type {
+  AtomicName,
+  DecidedNode,
+  JsonValue,
+  TreeNode,
+} from "../lib/experiment";
+import {
+  childScopes,
+  columnsOf,
+  displayValue,
+  formatIsoDate,
+  httpUrl,
+  initialsOf,
+  isIsoDate,
+  isTabular,
+  resolvePath,
+} from "../lib/json";
+import {
+  Avatar,
+  Badge,
+  Card,
+  CardContent,
+  CardHeader,
+  Skeleton,
+  Table,
+} from "./ui";
 
 type TreeProps = {
   nodes: readonly TreeNode[];
-  records: readonly DataRecord[];
+  input: JsonValue;
   stopped: boolean;
-};
-
-type BoundRecords = {
-  records: readonly DataRecord[];
-  fields: readonly string[];
 };
 
 export function GeneratedTree(props: TreeProps) {
@@ -31,7 +49,8 @@ function GeneratedNode({ node, ...tree }: TreeProps & { node: TreeNode }) {
     case "pending":
       return <PendingNode label={node.label} stopped={tree.stopped} />;
     case "ready":
-      return <ReadyNodeView node={node} {...tree} />;
+    case "derived":
+      return <DecidedNodeView node={node} {...tree} />;
     default: {
       const exhaustive: never = node;
       return exhaustive;
@@ -56,61 +75,90 @@ function PendingNode({ label, stopped }: { label: string; stopped: boolean }) {
   );
 }
 
-function ReadyNodeView({ node, ...tree }: TreeProps & { node: ReadyNode }) {
-  const bound = tree.records.filter((record) =>
-    node.recordIds.includes(record.id),
-  );
-  const component = node.decision.component;
-  const content = renderContent({ node, bound, tree });
-  return (
-    <section
-      className="generated-node"
-      data-testid="generated-node"
-      data-node-id={node.id}
-      aria-label={`${node.label}: ${component}`}
-    >
-      {component === "card" ? (
-        <Card>
-          <CardHeader>
-            <h3>{node.label}</h3>
-            <Badge>
-              {bound.length} {bound.length === 1 ? "record" : "records"}
-            </Badge>
-          </CardHeader>
-          <CardContent>{content}</CardContent>
-        </Card>
-      ) : (
-        <>
+function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
+  const value = resolvePath(tree.input, node.path);
+  const { component } = node.decision;
+  if (value === undefined) {
+    return (
+      <p className="muted" data-node-id={node.id}>
+        {node.label}: value not found in the input.
+      </p>
+    );
+  }
+  switch (component) {
+    case "stack":
+    case "grid":
+      return (
+        <section
+          className="generated-node"
+          data-testid="generated-node"
+          data-node-id={node.id}
+          aria-label={`${node.label}: ${component}`}
+        >
           <div className="node-heading">
             <h3>{node.label}</h3>
             <span>{component}</span>
           </div>
-          {content}
-        </>
-      )}
-    </section>
-  );
-}
-
-function renderContent({
-  node,
-  bound,
-  tree,
-}: {
-  node: ReadyNode;
-  bound: readonly DataRecord[];
-  tree: TreeProps;
-}): ReactNode {
-  const { component, fields } = node.decision;
-  switch (component) {
-    case "stack":
-    case "grid":
-      return <ContainerNode nodeId={node.id} component={component} {...tree} />;
-    case "table":
-      return <RecordTable records={bound} fields={fields} label={node.label} />;
+          <Children nodeId={node.id} component={component} {...tree} />
+        </section>
+      );
     case "card":
+      return (
+        <section
+          className="generated-node"
+          data-testid="generated-node"
+          data-node-id={node.id}
+          aria-label={`${node.label}: card`}
+        >
+          <Card>
+            <CardHeader>
+              <h3>{node.label}</h3>
+              <Badge>card</Badge>
+            </CardHeader>
+            <CardContent>
+              <Children nodeId={node.id} component="stack" {...tree} />
+            </CardContent>
+          </Card>
+        </section>
+      );
+    case "table":
     case "details":
-      return <RecordList records={bound} fields={fields} />;
+      return (
+        <section
+          className="generated-node"
+          data-testid="generated-node"
+          data-node-id={node.id}
+          aria-label={`${node.label}: ${component}`}
+        >
+          <div className="node-heading">
+            <h3>{node.label}</h3>
+            <span>{component}</span>
+          </div>
+          {component === "table" && isTabular(value) ? (
+            <ValueTable rows={value} label={node.label} />
+          ) : (
+            <ValueDetails node={node} value={value} />
+          )}
+        </section>
+      );
+    case "value":
+    case "badge":
+    case "datetime":
+    case "link":
+    case "avatar":
+      return (
+        <div
+          className="leaf-field"
+          data-testid="leaf-field"
+          data-node-id={node.id}
+          data-component={component}
+        >
+          <span className="leaf-label">{node.label}</span>
+          <span className="leaf-value">
+            <Leaf component={component} value={value} label={node.label} />
+          </span>
+        </div>
+      );
     default: {
       const exhaustive: never = component;
       return exhaustive;
@@ -118,14 +166,11 @@ function renderContent({
   }
 }
 
-function ContainerNode({
+function Children({
   nodeId,
   component,
   ...tree
-}: TreeProps & {
-  nodeId: string;
-  component: "stack" | "grid";
-}) {
+}: TreeProps & { nodeId: string; component: "stack" | "grid" }) {
   const children = tree.nodes.filter((child) => child.parentId === nodeId);
   return (
     <div className={`generated-${component}`}>
@@ -143,30 +188,83 @@ function ContainerNode({
   );
 }
 
-function RecordTable({
-  records,
-  fields,
+function Leaf({
+  component,
+  value,
   label,
-}: BoundRecords & { label: string }) {
+}: {
+  component: AtomicName;
+  value: JsonValue;
+  label: string;
+}): ReactNode {
+  switch (component) {
+    case "badge":
+      return <Badge>{displayValue(value)}</Badge>;
+    case "datetime":
+      return isIsoDate(value) ? (
+        <time dateTime={value} title={value}>
+          {formatIsoDate(value)}
+        </time>
+      ) : (
+        displayValue(value)
+      );
+    case "link": {
+      const url = httpUrl(value);
+      return url ? (
+        <a href={url.href} target="_blank" rel="noreferrer noopener">
+          {displayValue(value)}
+        </a>
+      ) : (
+        displayValue(value)
+      );
+    }
+    case "avatar": {
+      const url = httpUrl(value);
+      return url ? (
+        <Avatar src={url.href} alt={label} fallback={initialsOf(label)} />
+      ) : (
+        displayValue(value)
+      );
+    }
+    case "value":
+      return displayValue(value);
+    default: {
+      const exhaustive: never = component;
+      return exhaustive;
+    }
+  }
+}
+
+function ValueTable({
+  rows,
+  label,
+}: {
+  rows: { [key: string]: JsonValue }[];
+  label: string;
+}) {
+  const columns = columnsOf(rows);
   return (
     <Table>
       <caption>{label}</caption>
       <thead>
         <tr>
-          <th scope="col">ID</th>
-          {fields.map((field) => (
-            <th key={field} scope="col">
-              {field}
+          {columns.map((column) => (
+            <th key={column} scope="col">
+              {column}
             </th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {records.map((record) => (
-          <tr key={`${typeof record.id}:${record.id}`}>
-            <th scope="row">{record.id}</th>
-            {fields.map((field) => (
-              <td key={field}>{displayValue(fieldValue(record, field))}</td>
+        {rows.map((row, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: rows are immutable input and the index is the row's path segment
+          <tr key={index}>
+            {columns.map((column) => (
+              <td key={column}>
+                {displayValue(
+                  Object.hasOwn(row, column) ? row[column] : undefined,
+                )}
+              </td>
             ))}
           </tr>
         ))}
@@ -175,22 +273,25 @@ function RecordTable({
   );
 }
 
-function RecordList({ records, fields }: BoundRecords) {
+function ValueDetails({
+  node,
+  value,
+}: {
+  node: DecidedNode;
+  value: JsonValue;
+}) {
+  const scopes = childScopes({ path: node.path, label: node.label, value });
+  if (scopes.length === 0) {
+    return <p className="leaf-value">{displayValue(value)}</p>;
+  }
   return (
-    <div className="record-list">
-      {records.map((record) => (
-        <div className="record" key={`${typeof record.id}:${record.id}`}>
-          <Badge>{record.id}</Badge>
-          <dl>
-            {fields.map((field) => (
-              <div className="record-field" key={field}>
-                <dt>{field}</dt>
-                <dd>{displayValue(fieldValue(record, field))}</dd>
-              </div>
-            ))}
-          </dl>
+    <dl className="details-list">
+      {scopes.map((scope) => (
+        <div className="details-row" key={JSON.stringify(scope.path)}>
+          <dt>{scope.label}</dt>
+          <dd>{displayValue(scope.value)}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

@@ -31,8 +31,8 @@ function Home() {
         <div>
           <h2>Data in. Interface out.</h2>
           <p>
-            Paste your records and watch Jev build an interface, one decision at
-            a time.
+            Paste any JSON and watch Jev build an interface, one decision at a
+            time.
           </p>
         </div>
         <div className="connection">

@@ -1,6 +1,6 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 
-// Adapted from shadcn/ui's MIT-licensed Card, Table, Badge and Skeleton components.
+// Adapted from shadcn/ui's MIT-licensed Card, Table, Badge, Avatar and Skeleton components.
 // Local CSS replaces Tailwind utilities; attribution is in THIRD_PARTY_NOTICES.md.
 export function Card({ className = "", ...props }: ComponentProps<"div">) {
   return <div data-slot="card" className={`card ${className}`} {...props} />;
@@ -35,6 +35,33 @@ export function Badge({ className = "", ...props }: ComponentProps<"span">) {
 export function Skeleton({ className = "", ...props }: ComponentProps<"div">) {
   return (
     <div data-slot="skeleton" className={`skeleton ${className}`} {...props} />
+  );
+}
+export function Avatar({
+  src,
+  fallback,
+  alt,
+}: {
+  src: string;
+  fallback: string;
+  alt: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span data-slot="avatar" className="avatar" title={src}>
+      {failed ? (
+        <span data-slot="avatar-fallback" className="avatar-fallback">
+          {fallback}
+        </span>
+      ) : (
+        <img
+          data-slot="avatar-image"
+          src={src}
+          alt={alt}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
   );
 }
 export function Table({ className = "", ...props }: ComponentProps<"table">) {

@@ -450,44 +450,6 @@ button:hover:not(:disabled) {
 .card-content {
   padding: 18px;
 }
-.record-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-.record + .record {
-  border-top: 1px solid #e8eee9;
-  padding-top: 18px;
-}
-.record > .badge {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  background: #f5f7f5;
-  font-size: 10px;
-  margin-bottom: 13px;
-}
-.record dl {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-}
-.record-field {
-  display: grid;
-  grid-template-columns: minmax(55px, 0.7fr) minmax(0, 1.8fr);
-  gap: 12px;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.record-field dt {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.record-field dd {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: #263a2d;
-}
 .table-container {
   width: 100%;
   overflow-x: auto;
@@ -779,6 +741,7 @@ button:hover:not(:disabled) {
 }
 @media (prefers-reduced-motion: reduce) {
   .generated-node,
+  .leaf-field,
   .skeleton,
   .status-dot.growing {
     animation: none;
