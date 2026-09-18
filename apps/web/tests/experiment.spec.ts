@@ -425,6 +425,21 @@ test("partitions offer only complete scalar properties with 2..n-1 values", () =
   );
   expect(partitions([{ a: 1 }, { a: 2 }])).toEqual([]);
   expect(partitions([{ a: 1 }, { a: 1 }, { b: 1 }])).toEqual([]);
+  const lines = [
+    { description: "Pro", quantity: 1, amount: 99000, tier: "pro" },
+    { description: "Seats", quantity: 4, amount: 24000, tier: "addon" },
+    { description: "Support", quantity: 1, amount: 5000, tier: "addon" },
+  ];
+  expect(partitions(lines).map((partition) => partition.key)).toEqual(["tier"]);
+  const ranked = partitions([
+    { level: 1, kind: "a" },
+    { level: 2, kind: "b" },
+    { level: 1, kind: "b" },
+    { level: 3, kind: "a" },
+  ]);
+  expect(ranked.map((partition) => partition.key)).toEqual(["kind", "level"]);
+  expect(eligibleAtomics(128000)).toEqual(["value"]);
+  expect(eligibleAtomics(42)).toEqual(["value", "badge"]);
 });
 
 test("grouping owns array members exactly once and nests through group nodes", async () => {
@@ -585,7 +600,6 @@ test("atomic eligibility validates dates and URLs strictly", () => {
   ]);
   expect(eligibleAtomics("javascript:alert(1)")).toEqual(["value", "badge"]);
   expect(eligibleAtomics("line\nbreak")).toEqual(["value"]);
-  expect(eligibleAtomics(42)).toEqual(["value", "badge"]);
   expect(eligibleAtomics(null)).toEqual(["value"]);
 });
 

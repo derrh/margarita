@@ -7,7 +7,7 @@ export const grid: ContainerDefinition = {
   name: "grid",
   kind: "container",
   describe:
-    "A responsive multi-column container. Every immediate child becomes its own node. Use for independent items of comparable importance.",
+    "A responsive multi-column container. Every immediate child becomes its own node, usually a card. Use for a handful of independent items of comparable importance that a reader browses rather than compares column by column.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: (scope) => childScopes(scope),
   presets: { columns, density },

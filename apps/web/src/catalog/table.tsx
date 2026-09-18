@@ -20,7 +20,7 @@ export const table: LeafDefinition = {
   name: "table",
   kind: "leaf",
   describe:
-    "A shadcn Table with one row per element and one column per property. A leaf: nested values appear as JSON.",
+    "A shadcn Table with one row per element and one column per property. Best when a reader compares the same few properties across rows. Columns get cramped past six properties, nested values appear as JSON, and rows cannot show an avatar or a formatted date. A leaf.",
   eligible: (scope) => isTabular(scope.value),
   presets: { density },
   render: ({ value, heading, level, presets }) => (

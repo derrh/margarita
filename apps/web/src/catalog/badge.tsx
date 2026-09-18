@@ -9,7 +9,9 @@ export const badge: AtomicDefinition = {
     "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
   eligible: ({ value }) =>
     typeof value === "boolean" ||
-    typeof value === "number" ||
+    (typeof value === "number" &&
+      Number.isInteger(value) &&
+      Math.abs(value) < 10_000) ||
     (typeof value === "string" &&
       value.length > 0 &&
       value.length <= 48 &&
