@@ -10,11 +10,15 @@ export type PresetSource =
   | PresetAxis
   | ((scope: Scope) => PresetAxis | undefined);
 
+export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
+
 export type RenderProps = {
   node: DecidedNode;
   value: JsonValue;
-  heading: string;
+  heading: string | null;
+  level: HeadingLevel;
   presets: Record<string, string>;
+  leading: ReactNode;
   children: ReactNode;
 };
 
@@ -29,6 +33,7 @@ type Base<Kind extends string> = {
 
 export type ContainerDefinition = Base<"container"> & {
   children(scope: Scope, presets: Presets): Scope[];
+  acceptsLeading?: boolean;
 };
 export type LeafDefinition = Base<"leaf">;
 export type AtomicDefinition = Base<"atomic">;

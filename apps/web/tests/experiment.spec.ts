@@ -40,29 +40,34 @@ test("demo grows parent-first through the production Workers stream", async ({
   await expect(
     canvas.getByRole("link", { name: "https://github.com/derrh/margherita" }),
   ).toHaveAttribute("target", "_blank");
-  await expect(canvas.locator('[data-component="avatar"] img')).toHaveCount(1);
+  await expect(canvas.locator(".card-header .avatar img")).toHaveCount(1);
   await expect(
-    canvas.locator('section[aria-label="Margherita: card"]'),
+    canvas.locator('section[data-component="card"][aria-label="Margherita"]'),
   ).toBeVisible();
-  await expect(
-    canvas.locator('section[aria-label="derrh: card"]'),
-  ).toBeVisible();
+  const owner = canvas.locator(
+    'section[data-component="card"][aria-label="derrh"]',
+  );
+  await expect(owner).toBeVisible();
+  await expect(owner.locator(".leaf-field")).toHaveCount(1);
   await expect(canvas.locator('[data-role="title"]')).toHaveCount(0);
   await expect(canvas.locator('[data-role="secondary"]')).toContainText([
     "2026-09-18 15:42 UTC",
   ]);
   await expect(
-    canvas.locator('section[aria-label="incidents: groups"]'),
+    canvas.locator('section[data-component="groups"][aria-label="incidents"]'),
   ).toBeVisible();
   const critical = canvas.locator(
-    'section[aria-label="severity: Critical: grid"]',
+    'section[data-component="grid"][aria-label="Critical"]',
   );
   await expect(critical).toContainText("Checkout failures");
   await expect(critical).toContainText("Slow search responses");
   await expect(critical).not.toContainText("Login latency");
   await expect(
-    canvas.locator('section[aria-label="severity: Minor: grid"]'),
+    canvas.locator('section[data-component="grid"][aria-label="Minor"]'),
   ).toContainText("Email delays");
+  await expect(canvas.getByText("card", { exact: true })).toHaveCount(0);
+  await expect(canvas.locator("h2")).toHaveCount(0);
+  await expect(canvas.locator("h3").first()).toHaveText("Margherita");
   await expect(canvas.locator('.generated-grid[data-columns="2"]')).toHaveCount(
     3,
   );
@@ -70,7 +75,7 @@ test("demo grows parent-first through the production Workers stream", async ({
     canvas.locator('.generated-grid .card[data-density="compact"]'),
   ).toHaveCount(6);
   await expect(
-    canvas.locator('section[aria-label="Margherita: card"] .card'),
+    canvas.locator('section[aria-label="Margherita"] > .card'),
   ).toHaveAttribute("data-density", "comfortable");
   await expect(page.getByTestId("pending-node")).toHaveCount(0);
   await page.getByText("Decision inspector", { exact: false }).click();
@@ -410,9 +415,9 @@ test("partitions offer only complete scalar properties with 2..n-1 values", () =
   expect(found.map((partition) => partition.key)).toEqual(["team", "status"]);
   expect(found[0]?.groups.map((group) => [group.label, group.members])).toEqual(
     [
-      ["team: Platform", [0, 1]],
-      ["team: Product", [2]],
-      ["team: Support", [3, 4]],
+      ["Platform", [0, 1]],
+      ["Product", [2]],
+      ["Support", [3, 4]],
     ],
   );
   expect(found[0]?.description).toBe(
@@ -459,8 +464,8 @@ test("grouping owns array members exactly once and nests through group nodes", a
   });
   const groupNodes = nodes.filter((node) => node.parentId === root?.id);
   expect(groupNodes.map((node) => [node.label, node.members])).toEqual([
-    ["status: Blocked", [0, 2]],
-    ["status: Done", [1, 3, 4]],
+    ["Blocked", [0, 2]],
+    ["Done", [1, 3, 4]],
   ]);
   const [blocked, done] = groupNodes;
   expect(blocked?.status).toBe("ready");
@@ -484,7 +489,7 @@ test("grouping owns array members exactly once and nests through group nodes", a
     });
     expect(done.decision.component).toBe("groups");
   }
-  const support = nodes.find((node) => node.label === "team: Support");
+  const support = nodes.find((node) => node.label === "Support");
   expect(support?.members).toEqual([3, 4]);
   expect(support?.path).toEqual([]);
   expectExactCoverage(incidents, nodes);
@@ -659,6 +664,43 @@ test("Jev response validation rejects unsupported choices and missing answers", 
       ),
     ),
   ).toThrow("invalid choice");
+});
+
+test("leaf rows, avatars, and secondary roles are styled", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("JSON input").fill(
+    JSON.stringify({
+      user: {
+        name: "Sam",
+        avatar: "https://avatars.githubusercontent.com/u/1?v=4",
+        email: "sam@example.com",
+        created_at: "2026-09-18T10:00:00Z",
+        object: "user",
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "Run demo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Tree complete");
+  const field = page.locator(".leaf-list:not(.leaf-meta) .leaf-field").first();
+  const styles = await field.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    const label = element.querySelector(".leaf-label");
+    const value = element.querySelector(".leaf-value");
+    return {
+      display: computed.display,
+      columns: computed.gridTemplateColumns.split(" ").length,
+      labelRight: label?.getBoundingClientRect().right ?? 0,
+      valueLeft: value?.getBoundingClientRect().left ?? 0,
+    };
+  });
+  expect(styles.display).toBe("grid");
+  expect(styles.columns).toBe(2);
+  expect(styles.valueLeft - styles.labelRight).toBeGreaterThanOrEqual(12);
+  const avatar = page.locator(".card-header .avatar").first();
+  const box = await avatar.boundingBox();
+  expect(box?.width).toBeLessThanOrEqual(48);
+  await expect(page.locator(".leaf-meta .leaf-field")).toHaveCount(1);
+  await expect(page.locator(".hidden-note")).toHaveText("1 property hidden");
 });
 
 test("mobile layout contains long values without horizontal page overflow", async ({

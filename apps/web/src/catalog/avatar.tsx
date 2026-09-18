@@ -32,14 +32,11 @@ export const avatar: AtomicDefinition = {
   kind: "atomic",
   describe: "A circular image with the label as fallback initials.",
   eligible: ({ value }) => isImageUrl(value),
-  render: ({ node, value }) => {
+  render: ({ value, heading }) => {
     const url = httpUrl(value);
+    const name = heading ?? "";
     return url ? (
-      <Avatar
-        src={url.href}
-        alt={node.label}
-        fallback={initialsOf(node.label)}
-      />
+      <Avatar src={url.href} alt={name} fallback={initialsOf(name)} />
     ) : (
       displayValue(value)
     );

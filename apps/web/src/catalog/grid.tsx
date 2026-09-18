@@ -11,9 +11,9 @@ export const grid: ContainerDefinition = {
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: (scope) => childScopes(scope),
   presets: { columns, density },
-  render: ({ heading, presets, children }) => (
+  render: ({ heading, level, presets, children }) => (
     <>
-      <NodeHeading label={heading} component="grid" />
+      <NodeHeading heading={heading} level={level} />
       <div
         className="generated-grid"
         data-columns={presets.columns}

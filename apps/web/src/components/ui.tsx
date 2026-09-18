@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 // Adapted from shadcn/ui's MIT-licensed Card, Table, Badge, Avatar and Skeleton components.
 // Local CSS replaces Tailwind utilities; attribution is in THIRD_PARTY_NOTICES.md.
@@ -64,17 +64,29 @@ export function Avatar({
     </span>
   );
 }
-export function NodeHeading({
-  label,
-  component,
+export function Heading({
+  level,
+  className = "",
+  children,
 }: {
-  label: string;
-  component: string;
+  level: 2 | 3 | 4 | 5 | 6;
+  className?: string;
+  children: ReactNode;
 }) {
+  const Tag = `h${level}` as const;
+  return <Tag className={`heading ${className}`}>{children}</Tag>;
+}
+export function NodeHeading({
+  heading,
+  level,
+}: {
+  heading: string | null;
+  level: 2 | 3 | 4 | 5 | 6;
+}) {
+  if (heading === null) return null;
   return (
     <div className="node-heading">
-      <h3>{label}</h3>
-      <span>{component}</span>
+      <Heading level={level}>{heading}</Heading>
     </div>
   );
 }

@@ -31,7 +31,10 @@ export function partitions(value: JsonValue): Partition[] {
   const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
   const result: Partition[] = [];
   for (const key of keys) {
-    const groups = new Map<string, { shown: string; members: number[] }>();
+    const groups = new Map<
+      string,
+      { shown: string; string: boolean; members: number[] }
+    >();
     let complete = true;
     for (const [index, row] of rows.entries()) {
       const cell = Object.hasOwn(row, key) ? row[key] : undefined;
@@ -42,6 +45,7 @@ export function partitions(value: JsonValue): Partition[] {
       const id = JSON.stringify([typeof cell, cell]);
       const group = groups.get(id) ?? {
         shown: displayValue(cell),
+        string: typeof cell === "string",
         members: [],
       };
       group.members.push(index);
@@ -55,7 +59,7 @@ export function partitions(value: JsonValue): Partition[] {
         .map((group) => `${group.shown} (${group.members.length})`)
         .join(", ")}.`,
       groups: list.map((group) => ({
-        label: `${key}: ${group.shown}`,
+        label: group.string ? group.shown : `${key}: ${group.shown}`,
         members: group.members,
       })),
     });
@@ -96,9 +100,9 @@ export const groups: ContainerDefinition = {
       value: group.members.map((index) => rows[index] as JsonValue),
     }));
   },
-  render: ({ heading, presets, children }) => (
+  render: ({ heading, level, presets, children }) => (
     <>
-      <NodeHeading label={heading} component="groups" />
+      <NodeHeading heading={heading} level={level} />
       <div className="generated-stack" data-density={presets.density}>
         {children}
       </div>

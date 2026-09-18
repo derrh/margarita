@@ -11,9 +11,9 @@ export const stack: ContainerDefinition = {
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: (scope) => childScopes(scope),
   presets: { density },
-  render: ({ heading, presets, children }) => (
+  render: ({ heading, level, presets, children }) => (
     <>
-      <NodeHeading label={heading} component="stack" />
+      <NodeHeading heading={heading} level={level} />
       <div className="generated-stack" data-density={presets.density}>
         {children}
       </div>
