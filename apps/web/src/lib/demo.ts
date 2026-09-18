@@ -25,13 +25,40 @@ function componentPreferences(state: unknown): string[] {
   return ["datetime", "avatar", "link", "badge", "value"];
 }
 
-function childPreferences(state: unknown, id: string): string[] {
-  const index = Number(id.slice("child_".length));
+function childAt(state: unknown, index: number) {
   const parent = isObject(state) ? state.value : undefined;
-  const child =
-    Array.isArray(parent) || isObject(parent)
-      ? Object.values(parent)[index]
-      : undefined;
+  const entries =
+    Array.isArray(parent) || isObject(parent) ? Object.entries(parent) : [];
+  return entries[index] ?? ["", undefined];
+}
+
+const titleKeys = ["title", "name", "login", "full_name", "description"];
+const hiddenKeys = /^(object|cod|type|_.*)$/;
+const secondaryKeys = /(^id$|_id$|Id$|_at$|At$|url|Url|href)/;
+
+function titlePreferences(state: unknown, keys: string[]): string[] {
+  const ranked = keys
+    .filter((key) => key !== "none")
+    .map((key) => {
+      const [name] = childAt(state, Number(key.slice("child_".length)));
+      const rank = titleKeys.indexOf(name);
+      return { key, rank: rank === -1 ? Number.MAX_SAFE_INTEGER : rank };
+    })
+    .filter((entry) => entry.rank !== Number.MAX_SAFE_INTEGER)
+    .sort((a, b) => a.rank - b.rank)
+    .map((entry) => entry.key);
+  return [...ranked, "none"];
+}
+
+function rolePreferences(state: unknown, id: string): string[] {
+  const [name] = childAt(state, Number(id.slice("role_".length)));
+  if (hiddenKeys.test(name)) return ["hidden", "secondary", "primary"];
+  if (secondaryKeys.test(name)) return ["secondary", "primary"];
+  return ["primary"];
+}
+
+function childPreferences(state: unknown, id: string): string[] {
+  const [, child] = childAt(state, Number(id.slice("child_".length)));
   const short =
     typeof child === "boolean" ||
     (typeof child === "string" && child.length <= 24 && !/[\n:]/.test(child));
@@ -48,12 +75,15 @@ function demoAnswers(evaluation: Evaluation) {
       continue;
     }
     const keys = Object.keys(question.criteria);
-    const choice = pick(
+    const preferences =
       id === "component"
         ? componentPreferences(evaluation.state)
-        : childPreferences(evaluation.state, id),
-      keys,
-    );
+        : id === "title"
+          ? titlePreferences(evaluation.state, keys)
+          : id.startsWith("role_")
+            ? rolePreferences(evaluation.state, id)
+            : childPreferences(evaluation.state, id);
+    const choice = pick(preferences, keys);
     answers[id] = {
       type: "choice",
       choice,

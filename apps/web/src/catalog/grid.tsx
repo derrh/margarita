@@ -9,9 +9,9 @@ export const grid: ContainerDefinition = {
     "A responsive two-column container. Every immediate child becomes its own node. Use for independent items of comparable importance.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: childScopes,
-  render: ({ node, children }) => (
+  render: ({ heading, children }) => (
     <>
-      <NodeHeading label={node.label} component="grid" />
+      <NodeHeading label={heading} component="grid" />
       <div className="generated-grid">{children}</div>
     </>
   ),

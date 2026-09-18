@@ -39,6 +39,10 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
                     ? "pending"
                     : node.decision.component}
                 </strong>
+                {node.status === "derived" &&
+                  node.decision.role !== "primary" && (
+                    <em>{node.decision.role}</em>
+                  )}
               </button>
             ))
           )}
@@ -59,6 +63,10 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
                   <div>
                     <dt>Component</dt>
                     <dd>{selected.decision.component}</dd>
+                  </div>
+                  <div>
+                    <dt>Role</dt>
+                    <dd>{selected.decision.role}</dd>
                   </div>
                   <div>
                     <dt>Decided by</dt>

@@ -9,10 +9,10 @@ export const card: ContainerDefinition = {
     "A shadcn Card titled with this node's label. Every immediate child becomes its own node inside the card. Use for one coherent entity.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: childScopes,
-  render: ({ node, children }) => (
+  render: ({ heading, children }) => (
     <Card>
       <CardHeader>
-        <h3>{node.label}</h3>
+        <h3>{heading}</h3>
         <Badge>card</Badge>
       </CardHeader>
       <CardContent>

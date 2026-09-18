@@ -6,6 +6,7 @@ import {
   type JsonValue,
   limits,
   type NodeContext,
+  type Role,
   type StreamEvent,
   type TreeNode,
 } from "./experiment";
@@ -53,9 +54,18 @@ export async function* growTree({
     position: number,
     ancestors: TreeNode[],
     budget: number,
+    role: Role,
   ): AsyncGenerator<StreamEvent> {
     signal.throwIfAborted();
-    const plan = planNode({ input, scope, context, ancestors, tree, budget });
+    const plan = planNode({
+      input,
+      scope,
+      context,
+      ancestors,
+      tree,
+      budget,
+      role,
+    });
     const decision = Effect.gen(function* () {
       const requestStarted = Date.now();
       const result = yield* evaluate(plan.evaluation);
@@ -95,7 +105,11 @@ export async function* growTree({
         const derived: TreeNode = {
           ...registered.context,
           status: "derived",
-          decision: { component: child.atomic, expanded: false },
+          decision: {
+            component: child.atomic,
+            expanded: false,
+            role: child.role,
+          },
           decidedBy: node.id,
         };
         tree[registered.position] = derived;
@@ -113,12 +127,13 @@ export async function* growTree({
         child.position,
         [...ancestors, node],
         childBudget,
+        "primary",
       );
   }
 
   const root: Scope = { path: [], label: "Root", value: input };
   const { context, position, pending } = register(root, null, 0);
   yield { type: "node", node: pending };
-  yield* visit(root, context, position, [], limits.calls);
+  yield* visit(root, context, position, [], limits.calls, "primary");
   yield { type: "done", durationMs: Date.now() - started, calls, limited };
 }

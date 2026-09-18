@@ -10,11 +10,32 @@ import {
   limits,
   type NodeContext,
   type Question,
+  type Role,
+  RoleSchema,
   type TreeNode,
 } from "./experiment";
 import { childScopes, displayValue, isComposite, type Scope } from "./json";
 
 const isComponent = Schema.is(ComponentSchema);
+const isRole = Schema.is(RoleSchema);
+
+const roleDescriptions = {
+  primary: "Show at full weight. A reader needs this to understand the item.",
+  secondary:
+    "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+  hidden:
+    "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector.",
+};
+
+function titleCandidate(value: JsonValue): boolean {
+  return (
+    typeof value === "number" ||
+    (typeof value === "string" &&
+      value.trim().length > 0 &&
+      value.length <= 80 &&
+      !value.includes("\n"))
+  );
+}
 
 function kindOf(value: JsonValue): string {
   if (value === null) return "null";
@@ -59,6 +80,7 @@ export function planNode({
   ancestors,
   tree,
   budget,
+  role,
 }: {
   input: JsonValue;
   scope: Scope;
@@ -66,6 +88,7 @@ export function planNode({
   ancestors: TreeNode[];
   tree: TreeNode[];
   budget: number;
+  role: Role;
 }) {
   const children = childScopes(scope);
   const compositeChildren = children.filter((child) =>
@@ -90,18 +113,37 @@ export function planNode({
     },
   };
   const childOptions = new Map<number, ComponentName[]>();
+  const titleOptions: Record<string, string> = {};
   if (canExpand)
     for (const [index, child] of children.entries()) {
       if (isComposite(child.value)) continue;
+      const summary = `${JSON.stringify(child.label)} (${kindOf(child.value)}: ${JSON.stringify(preview(child.value))})`;
       const options = eligibleAtomics(child.value);
       childOptions.set(index, options);
-      if (options.length < 2) continue;
-      questions[`child_${index}`] = {
+      if (options.length > 1)
+        questions[`child_${index}`] = {
+          type: "choice",
+          instructions: `Assuming this node is a container, how should its child ${summary} be shown? This answer is ignored for leaf components.`,
+          criteria: describe(options),
+        };
+      questions[`role_${index}`] = {
         type: "choice",
-        instructions: `Assuming this node is a container, how should its child ${JSON.stringify(child.label)} (${kindOf(child.value)}: ${JSON.stringify(preview(child.value))}) be shown? This answer is ignored for leaf components.`,
-        criteria: describe(options),
+        instructions: `Assuming this node is a container, how important is its child ${summary} to a reader? This answer is ignored for leaf components and for the child chosen as the title.`,
+        criteria: roleDescriptions,
       };
+      if (!Array.isArray(scope.value) && titleCandidate(child.value))
+        titleOptions[`child_${index}`] =
+          `Use the value of ${JSON.stringify(child.label)}: ${JSON.stringify(preview(child.value))}.`;
     }
+  if (Object.keys(titleOptions).length > 0)
+    questions.title = {
+      type: "choice",
+      instructions: `Assuming this node is a container, which child's value should replace ${JSON.stringify(scope.label)} as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.`,
+      criteria: {
+        none: `Keep ${JSON.stringify(scope.label)} as the heading.`,
+        ...titleOptions,
+      },
+    };
 
   const evaluation: Evaluation = {
     state: {
@@ -119,11 +161,41 @@ export function planNode({
     },
     questions,
   };
-  return { context, scope, evaluation, components, childOptions, canExpand };
+  return {
+    context,
+    scope,
+    role,
+    evaluation,
+    components,
+    childOptions,
+    titleOptions,
+    canExpand,
+  };
 }
 export type NodePlan = ReturnType<typeof planNode>;
 
-export type PlannedChild = { scope: Scope; atomic: ComponentName | null };
+export type PlannedChild = {
+  scope: Scope;
+  atomic: ComponentName | null;
+  role: Role;
+};
+
+function chosenTitle(plan: NodePlan, result: EvaluationResult): number | null {
+  if (!("title" in plan.evaluation.questions)) return null;
+  const choice = chosen(result, "title");
+  if (choice === "none") return null;
+  if (!(choice in plan.titleOptions))
+    throw new Error("Jev selected an unavailable title. Try again.");
+  return Number(choice.slice("child_".length));
+}
+
+function chosenRole(result: EvaluationResult, index: number): Role {
+  const answer = result.answers[`role_${index}`];
+  const role = answer?.type === "choice" ? answer.choice : "primary";
+  if (!isRole(role) || role === "title")
+    throw new Error("Jev selected an unavailable role. Try again.");
+  return role;
+}
 
 export function bindDecision(plan: NodePlan, result: EvaluationResult) {
   return Effect.try({
@@ -133,11 +205,12 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
         throw new Error("Jev selected an unavailable component. Try again.");
       const definition = definitionOf(component);
       const expanded = definition.kind === "container";
+      const titleIndex = expanded ? chosenTitle(plan, result) : null;
       const children: PlannedChild[] =
         definition.kind === "container"
           ? definition.children(plan.scope).map((scope, index) => {
               const options = plan.childOptions.get(index);
-              if (!options) return { scope, atomic: null };
+              if (!options) return { scope, atomic: null, role: "primary" };
               const answer = result.answers[`child_${index}`];
               const atomic =
                 answer?.type === "choice" ? answer.choice : options[0];
@@ -145,10 +218,12 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
                 throw new Error(
                   "Jev selected an unavailable presentation. Try again.",
                 );
-              return { scope, atomic };
+              const role =
+                index === titleIndex ? "title" : chosenRole(result, index);
+              return { scope, atomic, role };
             })
           : [];
-      return { decision: { component, expanded }, children };
+      return { decision: { component, expanded, role: plan.role }, children };
     },
     catch: (error) =>
       new EvaluationError({

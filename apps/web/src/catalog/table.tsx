@@ -21,11 +21,11 @@ export const table: LeafDefinition = {
   describe:
     "A shadcn Table with one row per element and one column per property. A leaf: nested values appear as JSON.",
   eligible: (scope) => isTabular(scope.value),
-  render: ({ node, value }) => (
+  render: ({ value, heading }) => (
     <>
-      <NodeHeading label={node.label} component="table" />
+      <NodeHeading label={heading} component="table" />
       {isTabular(value) ? (
-        <ValueTable rows={value} label={node.label} />
+        <ValueTable rows={value} label={heading} />
       ) : (
         <p className="leaf-value">{displayValue(value)}</p>
       )}

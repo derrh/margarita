@@ -40,6 +40,16 @@ test("demo grows parent-first through the production Workers stream", async ({
     canvas.getByRole("link", { name: "https://github.com/derrh/margherita" }),
   ).toHaveAttribute("target", "_blank");
   await expect(canvas.locator('[data-component="avatar"] img')).toHaveCount(1);
+  await expect(
+    canvas.locator('section[aria-label="Margherita: card"]'),
+  ).toBeVisible();
+  await expect(
+    canvas.locator('section[aria-label="derrh: card"]'),
+  ).toBeVisible();
+  await expect(canvas.locator('[data-role="title"]')).toHaveCount(0);
+  await expect(canvas.locator('[data-role="secondary"]')).toContainText([
+    "2026-09-18 15:42 UTC",
+  ]);
   await expect(page.getByTestId("pending-node")).toHaveCount(0);
   await page.getByText("Decision inspector", { exact: false }).click();
   await page.getByRole("button", { name: "node-0 stack" }).click();
@@ -277,6 +287,80 @@ test("expansion covers every input path exactly once and obeys budgets", async (
   }
 });
 
+test("roles: the title child becomes the heading and hidden children stay in the tree", async () => {
+  const input: JsonValue = {
+    object: "customer",
+    name: "Basil & Co.",
+    email: "billing@basil.example",
+    id: "cus_Q4rH8s",
+  };
+  const opinionated: Evaluator = (evaluation) =>
+    Effect.sync(() => {
+      const answers: Record<string, Answer> = {};
+      for (const [id, question] of Object.entries(evaluation.questions)) {
+        if (question.type !== "choice") continue;
+        const keys = Object.keys(question.criteria);
+        const choice =
+          id === "component"
+            ? "card"
+            : id === "title"
+              ? "child_1"
+              : id === "role_0"
+                ? "hidden"
+                : id === "role_3"
+                  ? "secondary"
+                  : id.startsWith("role_")
+                    ? "primary"
+                    : keys[0];
+        if (!choice || !keys.includes(choice)) throw new Error(`bad ${id}`);
+        answers[id] = {
+          type: "choice",
+          choice,
+          confidence: 1,
+          probabilities: Object.fromEntries(
+            keys.map((key) => [key, key === choice ? 1 : 0]),
+          ),
+        };
+      }
+      return { answers, usage: { input_tokens: 1, output_tokens: 1 } };
+    });
+  const nodes = decidedNodes(await collect(input, opinionated));
+  expect(
+    nodes.map((node) => [node.path.at(-1) ?? "$", node.decision.role]),
+  ).toEqual([
+    ["$", "primary"],
+    ["object", "hidden"],
+    ["name", "title"],
+    ["email", "primary"],
+    ["id", "secondary"],
+  ]);
+  const root = nodes[0];
+  if (root?.status === "ready") {
+    expect(Object.keys(root.evaluation.questions)).toEqual([
+      "component",
+      "child_0",
+      "role_0",
+      "child_1",
+      "role_1",
+      "child_2",
+      "role_2",
+      "child_3",
+      "role_3",
+      "title",
+    ]);
+    expect(root.evaluation.questions.title).toMatchObject({
+      criteria: expect.objectContaining({ none: expect.any(String) }),
+    });
+  }
+});
+
+test("arrays never ask a title question", async () => {
+  const nodes = decidedNodes(await collect(["a", "b"]));
+  const root = nodes[0];
+  if (root?.status === "ready")
+    expect(root.evaluation.questions).not.toHaveProperty("title");
+});
+
 test("too many immediate children forces a lossless leaf", async () => {
   const input: JsonValue = Object.fromEntries(
     Array.from({ length: limits.children + 1 }, (_, i) => [`key${i}`, i]),
@@ -284,7 +368,11 @@ test("too many immediate children forces a lossless leaf", async () => {
   const events = await collect(input);
   const [root] = decidedNodes(events);
   expect(root?.status).toBe("ready");
-  expect(root?.decision).toEqual({ component: "details", expanded: false });
+  expect(root?.decision).toEqual({
+    component: "details",
+    expanded: false,
+    role: "primary",
+  });
   if (root?.status === "ready")
     expect(Object.keys(root.evaluation.questions)).toEqual(["component"]);
   expect(events.at(-1)).toMatchObject({ type: "done", limited: true });

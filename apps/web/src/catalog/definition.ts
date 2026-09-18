@@ -8,6 +8,7 @@ export type PlanContext = { canExpand: boolean };
 export type RenderProps = {
   node: DecidedNode;
   value: JsonValue;
+  heading: string;
   children: ReactNode;
 };
 

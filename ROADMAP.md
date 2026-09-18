@@ -14,6 +14,8 @@ Done when: adding a component or a per-component question touches one file; the 
 
 ## 2. Per-child roles
 
+Status: done. On the Stripe invoice, Jev titled `customer` "Basil & Co." and marked `id` secondary; it also marked `email` secondary and used `object: "invoice"` as the root title rather than hiding it. Composite children are always `primary` for now.
+
 In the parent's request, ask one `choice` per child: `title | primary | secondary | hidden`.
 
 - `title` replaces the container's label (cards get a real heading, list items get a name).

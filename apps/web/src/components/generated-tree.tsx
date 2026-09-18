@@ -1,6 +1,6 @@
 import { definitionOf } from "../catalog";
 import type { DecidedNode, JsonValue, TreeNode } from "../lib/experiment";
-import { resolvePath } from "../lib/json";
+import { displayValue, resolvePath } from "../lib/json";
 import { Skeleton } from "./ui";
 
 type TreeProps = {
@@ -69,33 +69,66 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
         data-testid="leaf-field"
         data-node-id={node.id}
         data-component={definition.name}
+        data-role={node.decision.role}
       >
         <span className="leaf-label">{node.label}</span>
         <span className="leaf-value">
-          {definition.render({ node, value, children: null })}
+          {definition.render({
+            node,
+            value,
+            heading: node.label,
+            children: null,
+          })}
         </span>
       </div>
     );
   }
-  const children =
-    definition.kind === "container" ? (
-      <Children nodeId={node.id} {...tree} />
-    ) : null;
+  const children = tree.nodes.filter((child) => child.parentId === node.id);
+  const heading = headingOf(node, children, tree.input);
   return (
     <section
       className="generated-node"
       data-testid="generated-node"
       data-node-id={node.id}
-      aria-label={`${node.label}: ${definition.name}`}
+      data-role={node.decision.role}
+      aria-label={`${heading}: ${definition.name}`}
     >
-      {definition.render({ node, value, children })}
+      {definition.render({
+        node,
+        value,
+        heading,
+        children:
+          definition.kind === "container" ? (
+            <Children siblings={children} {...tree} />
+          ) : null,
+      })}
     </section>
   );
 }
 
-function Children({ nodeId, ...tree }: TreeProps & { nodeId: string }) {
-  const children = tree.nodes.filter((child) => child.parentId === nodeId);
-  if (children.length === 0) {
+function roleOf(node: TreeNode) {
+  return node.status === "pending" ? "primary" : node.decision.role;
+}
+
+function headingOf(
+  node: DecidedNode,
+  children: readonly TreeNode[],
+  input: JsonValue,
+): string {
+  const title = children.find((child) => roleOf(child) === "title");
+  const value = title ? resolvePath(input, title.path) : undefined;
+  return value === undefined ? node.label : displayValue(value);
+}
+
+function Children({
+  siblings,
+  ...tree
+}: TreeProps & { siblings: readonly TreeNode[] }) {
+  const visible = siblings.filter((child) =>
+    ["primary", "secondary"].includes(roleOf(child)),
+  );
+  const hidden = siblings.filter((child) => roleOf(child) === "hidden").length;
+  if (siblings.length === 0) {
     return (
       <p className="muted">
         {tree.stopped
@@ -104,7 +137,16 @@ function Children({ nodeId, ...tree }: TreeProps & { nodeId: string }) {
       </p>
     );
   }
-  return children.map((child) => (
-    <GeneratedNode key={child.id} node={child} {...tree} />
-  ));
+  return (
+    <>
+      {visible.map((child) => (
+        <GeneratedNode key={child.id} node={child} {...tree} />
+      ))}
+      {hidden > 0 && (
+        <p className="muted hidden-note">
+          {hidden} {hidden === 1 ? "property" : "properties"} hidden
+        </p>
+      )}
+    </>
+  );
 }

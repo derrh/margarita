@@ -9,9 +9,9 @@ export const stack: ContainerDefinition = {
     "A vertical container. Every immediate child becomes its own node beneath this one. Use for a sequence of distinct sections.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: childScopes,
-  render: ({ node, children }) => (
+  render: ({ heading, children }) => (
     <>
-      <NodeHeading label={node.label} component="stack" />
+      <NodeHeading label={heading} component="stack" />
       <div className="generated-stack">{children}</div>
     </>
   ),

@@ -50,9 +50,17 @@ export const NodeContextSchema = Schema.Struct({
   path: JsonPathSchema,
 });
 export type NodeContext = typeof NodeContextSchema.Type;
+export const RoleSchema = Schema.Literal(
+  "title",
+  "primary",
+  "secondary",
+  "hidden",
+);
+export type Role = typeof RoleSchema.Type;
 export const DecisionSchema = Schema.Struct({
   component: ComponentSchema,
   expanded: Schema.Boolean,
+  role: RoleSchema,
 });
 export type Decision = typeof DecisionSchema.Type;
 export const QuestionSchema = Schema.Union(

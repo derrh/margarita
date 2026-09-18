@@ -22,7 +22,8 @@
       "durationMs": 0,
       "decision": {
         "component": "stack",
-        "expanded": true
+        "expanded": true,
+        "role": "primary"
       },
       "evaluation": {
         "state": {
@@ -138,12 +139,30 @@
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
+          "role_0": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"title\" (string: \"Checkout\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
           "child_1": {
             "type": "choice",
             "instructions": "Assuming this node is a container, how should its child \"open\" (boolean: \"true\") be shown? This answer is ignored for leaf components.",
             "criteria": {
               "value": "Plain text showing the exact value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"open\" (boolean: \"true\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
             }
           },
           "child_2": {
@@ -155,6 +174,15 @@
               "datetime": "A formatted UTC date or time. The original ISO 8601 string is preserved in a tooltip."
             }
           },
+          "role_2": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"updatedAt\" (string: \"2026-09-18T10:00:00Z\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
           "child_3": {
             "type": "choice",
             "instructions": "Assuming this node is a container, how should its child \"url\" (string: \"https://example.com/checkout\") be shown? This answer is ignored for leaf components.",
@@ -162,6 +190,25 @@
               "value": "Plain text showing the exact value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
               "link": "A clickable link to this URL."
+            }
+          },
+          "role_3": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"url\" (string: \"https://example.com/checkout\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "title": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, which child's value should replace \"Root\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
+            "criteria": {
+              "none": "Keep \"Root\" as the heading.",
+              "child_0": "Use the value of \"title\": \"Checkout\".",
+              "child_2": "Use the value of \"updatedAt\": \"2026-09-18T10:00:00Z\".",
+              "child_3": "Use the value of \"url\": \"https://example.com/checkout\"."
             }
           }
         }
@@ -188,6 +235,16 @@
               "badge": 1
             }
           },
+          "role_0": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
           "child_1": {
             "type": "choice",
             "choice": "badge",
@@ -195,6 +252,16 @@
             "probabilities": {
               "value": 0,
               "badge": 1
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
             }
           },
           "child_2": {
@@ -207,6 +274,16 @@
               "datetime": 1
             }
           },
+          "role_2": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
           "child_3": {
             "type": "choice",
             "choice": "link",
@@ -215,6 +292,27 @@
               "value": 0,
               "badge": 0,
               "link": 1
+            }
+          },
+          "role_3": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "title": {
+            "type": "choice",
+            "choice": "child_3",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_2": 0,
+              "child_3": 1
             }
           }
         },
@@ -236,7 +334,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-0"
     }
@@ -252,7 +351,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-0"
     }
@@ -268,7 +368,8 @@
       "status": "derived",
       "decision": {
         "component": "datetime",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-0"
     }
@@ -284,7 +385,8 @@
       "status": "derived",
       "decision": {
         "component": "link",
-        "expanded": false
+        "expanded": false,
+        "role": "title"
       },
       "decidedBy": "node-0"
     }
@@ -323,7 +425,8 @@
       "durationMs": 0,
       "decision": {
         "component": "stack",
-        "expanded": true
+        "expanded": true,
+        "role": "primary"
       },
       "evaluation": {
         "state": {
@@ -510,7 +613,8 @@
       "durationMs": 0,
       "decision": {
         "component": "stack",
-        "expanded": true
+        "expanded": true,
+        "role": "primary"
       },
       "evaluation": {
         "state": {
@@ -661,12 +765,39 @@
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
+          "role_0": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"1\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
           "child_1": {
             "type": "choice",
             "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"issue\") be shown? This answer is ignored for leaf components.",
             "criteria": {
               "value": "Plain text showing the exact value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"issue\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "title": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, which child's value should replace \"id 1\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
+            "criteria": {
+              "none": "Keep \"id 1\" as the heading.",
+              "child_0": "Use the value of \"id\": \"1\".",
+              "child_1": "Use the value of \"kind\": \"issue\"."
             }
           }
         }
@@ -693,6 +824,16 @@
               "badge": 1
             }
           },
+          "role_0": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
           "child_1": {
             "type": "choice",
             "choice": "badge",
@@ -700,6 +841,26 @@
             "probabilities": {
               "value": 0,
               "badge": 1
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "title": {
+            "type": "choice",
+            "choice": "child_1",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_1": 1
             }
           }
         },
@@ -721,7 +882,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-7"
     }
@@ -737,7 +899,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "title"
       },
       "decidedBy": "node-7"
     }
@@ -754,7 +917,8 @@
       "durationMs": 0,
       "decision": {
         "component": "stack",
-        "expanded": true
+        "expanded": true,
+        "role": "primary"
       },
       "evaluation": {
         "state": {
@@ -919,12 +1083,39 @@
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
+          "role_0": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"2\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
           "child_1": {
             "type": "choice",
             "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"meeting\") be shown? This answer is ignored for leaf components.",
             "criteria": {
               "value": "Plain text showing the exact value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"meeting\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "title": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, which child's value should replace \"id 2\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
+            "criteria": {
+              "none": "Keep \"id 2\" as the heading.",
+              "child_0": "Use the value of \"id\": \"2\".",
+              "child_1": "Use the value of \"kind\": \"meeting\"."
             }
           }
         }
@@ -951,6 +1142,16 @@
               "badge": 1
             }
           },
+          "role_0": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
           "child_1": {
             "type": "choice",
             "choice": "badge",
@@ -958,6 +1159,26 @@
             "probabilities": {
               "value": 0,
               "badge": 1
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "title": {
+            "type": "choice",
+            "choice": "child_1",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_1": 1
             }
           }
         },
@@ -979,7 +1200,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-8"
     }
@@ -995,7 +1217,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "title"
       },
       "decidedBy": "node-8"
     }
@@ -1012,7 +1235,8 @@
       "durationMs": 0,
       "decision": {
         "component": "stack",
-        "expanded": true
+        "expanded": true,
+        "role": "primary"
       },
       "evaluation": {
         "state": {
@@ -1183,6 +1407,32 @@
               "value": "Plain text showing the exact value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
+          },
+          "role_0": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"count\" (number: \"2\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how important is its child \"tags\" (array of 0: \"[]\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "criteria": {
+              "primary": "Show at full weight. A reader needs this to understand the item.",
+              "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
+              "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "title": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, which child's value should replace \"nested\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
+            "criteria": {
+              "none": "Keep \"nested\" as the heading.",
+              "child_0": "Use the value of \"count\": \"2\"."
+            }
           }
         }
       },
@@ -1207,6 +1457,35 @@
               "value": 0,
               "badge": 1
             }
+          },
+          "role_0": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "role_1": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "title": {
+            "type": "choice",
+            "choice": "child_0",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 1
+            }
           }
         },
         "usage": {
@@ -1227,7 +1506,8 @@
       "status": "derived",
       "decision": {
         "component": "badge",
-        "expanded": false
+        "expanded": false,
+        "role": "title"
       },
       "decidedBy": "node-6"
     }
@@ -1243,7 +1523,8 @@
       "status": "derived",
       "decision": {
         "component": "value",
-        "expanded": false
+        "expanded": false,
+        "role": "hidden"
       },
       "decidedBy": "node-6"
     }
