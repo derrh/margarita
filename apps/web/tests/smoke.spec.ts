@@ -8,10 +8,12 @@ test("serves and hydrates the app in the Workers runtime", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   const response = await request.get("/");
   expect(response.status()).toBe(200);
-  expect(await response.text()).toContain("<h1>Margarita</h1>");
+  expect(await response.text()).toContain("<h1>Margherita</h1>");
   await page.goto("/");
-  await expect(page).toHaveTitle("Margarita");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Margarita");
+  await expect(page).toHaveTitle("Margherita");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Margherita",
+  );
   await page.waitForLoadState("networkidle");
   expect(errors).toEqual([]);
 });

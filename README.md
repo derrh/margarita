@@ -1,8 +1,8 @@
-# Margarita
+# Margherita
 
-A study in real-time UI. This repository currently contains only the development and deployment foundation.
+A study in near-realtime UI generation with Jev. Paste JSON records and watch an interface grow from the root, with each node choosing its component, visible properties, and children.
 
-[Live app](https://margarita.derr-b37.workers.dev) · [CI runs](https://github.com/derrh/margarita/actions/workflows/ci.yml)
+[CI workflow](.github/workflows/ci.yml)
 
 ## Develop locally
 
@@ -16,6 +16,47 @@ pnpm dev
 
 Open the local URL printed by Vite. The app runs in the Cloudflare Workers runtime through the Cloudflare Vite plugin.
 
+## Run the experiment
+
+Put your TypeSafe key in `apps/web/.dev.vars` before starting the dev server:
+
+```dotenv
+TYPESAFE_API_KEY=your-key-here
+```
+
+This file is gitignored. Restart the server after changing it. The browser receives only a configured/not-configured flag; Jev requests and authentication run on the server.
+
+Paste an array of objects with unique string or numeric `id` properties, then select **Generate with Jev**. This sends the records to TypeSafe. **Run demo** exercises the same recursive planner and stream with deterministic local decisions and no AI calls. The supplied records are illustrative.
+
+Open **Decision inspector** to select a node and see its inherited context, exact request, probabilities, bindings, duration, and token usage. **Stop generation** cancels the stream and pending upstream request while preserving the partial tree. A new run replaces that tree.
+
+## How the tree grows
+
+`POST /api/generate` streams newline-delimited events through a TanStack Start server route. Ordinary React state updates render each event immediately. The experiment does not require async client components or React Server Components.
+
+The root receives all records. Each node gets the original input, its scoped records, its ancestors, and the tree so far. One Jev request asks independent questions about the component, visible fields, and hypothetical child grouping. Child-grouping answers are used only for containers; field answers are used only for leaves.
+
+- Stack and grid nodes choose between one child per record and grouping by an existing scalar property. Code supplies only partitions that shrink each child's scope and preserve every record exactly once.
+- Card, Table, and property-list nodes bind directly to their scoped records. Field inclusion uses a provisional Noul cutoff of 0.5. If no fields pass, all fields are shown. IDs are always visible. Nested values render as JSON; the model never rewrites data.
+- Each pending node appears before its request starts. Its chosen component appears before children are evaluated, depth-first. Demo adds 300 ms per decision to make growth easy to observe; live mode has no artificial delay.
+
+The first experiment supports 24 records, 48 KB of input, 40 distinct top-level properties, 32 nodes, and four tree levels. Node budgets can restrict available groupings. Reaching a limit forces a leaf, so data isn't silently dropped. Generation times out after three minutes; each Jev call has a 30-second timeout. Service errors preserve the partial tree and require an explicit retry.
+
+The local catalog adapts shadcn Card, Table, Badge, and Skeleton markup to CSS, with stack/grid layouts and a property list. json-render remains a possible next step for a larger catalog, actions, or richer bindings; a small direct renderer keeps this experiment focused on Jev decisions.
+
+This is a local experiment without authentication. Before provisioning a production TypeSafe secret, restrict access to the app so a public endpoint cannot spend that account's API quota. Provision production secrets separately from `.dev.vars`.
+
+## Code structure
+
+The app uses Effect for validated input, typed failures, cancellation, timeouts, and stream-reader cleanup. React and the HTTP route run those effects at their boundaries. Tree traversal remains an async generator so each pull emits one event and children are visited in order.
+
+- `lib/experiment.ts` defines shared event and Jev schemas. TypeScript types come from those schemas.
+- `lib/records.ts` validates input and binds original values. `lib/sample.ts` supplies the demo input.
+- `lib/node-plan.ts` builds questions and turns answers into component, field, and grouping decisions. `lib/planner.ts` owns traversal and budgets.
+- `lib/jev.server.ts` calls TypeSafe. `lib/demo.ts` supplies deterministic decisions through the same evaluator contract.
+- `lib/generation.server.ts` owns HTTP validation and streamed responses. `lib/body.ts` reads bounded JSON bodies; `lib/stream.ts` decodes browser events and releases the reader on completion, failure, or interruption.
+- `hooks/use-experiment.ts` owns the run state and cancellation. `routes/index.tsx` composes the input, preview, and inspector panels; `components/generated-tree.tsx` renders the chosen components.
+
 ## Verify changes
 
 ```sh
@@ -23,11 +64,11 @@ pnpm check
 pnpm audit --audit-level=low
 pnpm build
 pnpm typecheck
-pnpm --filter @margarita/web exec playwright install chromium
+pnpm --filter @margherita/web exec playwright install chromium
 pnpm test
 ```
 
-Build before type-checking to generate TanStack's route tree. Browser tests start the production preview and check server rendering, browser loading, and HTTP 404 responses.
+Build before type-checking to generate TanStack's route tree. Tests start the production Workers preview and cover streamed growth, stopping and restarting, validation, mobile overflow, record coverage, recursion limits, truncated streams, and malformed Jev answers. Normal tests use the explicit demo mode or substitute only the external evaluator; they do not spend API quota.
 
 Run `pnpm format` to apply formatting and import ordering.
 
@@ -51,9 +92,9 @@ Store the deployment token only in the GitHub `production` environment, which al
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | Deployment account ID |
 | `PRODUCTION_URL` | Variable | Worker URL used by the deployment check |
 
-To deploy from your machine, authenticate with `pnpm --filter @margarita/web exec wrangler login`, then run `pnpm deploy`.
+To deploy from your machine, authenticate with `pnpm --filter @margherita/web exec wrangler login`, then run `pnpm deploy`.
 
-To roll back, run `pnpm --filter @margarita/web exec wrangler rollback`. Follow the Wrangler prompt to choose the previous deployment. Revert the corresponding Git commit before the next deployment.
+To roll back, run `pnpm --filter @margherita/web exec wrangler rollback`. Follow the Wrangler prompt to choose the previous deployment. Revert the corresponding Git commit before the next deployment.
 
 The setup follows [Cloudflare's TanStack Start guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/tanstack-start/). It uses the default TanStack server entrypoint, Workers logs, and a committed pnpm lockfile. GitHub Actions are pinned to commit hashes. Dependabot checks package and action updates weekly.
 

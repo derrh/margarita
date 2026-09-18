@@ -1,6 +1,6 @@
-# Margarita
+# Margherita
 
-Margarita is a study in real-time UI. The current scope is the repository and deployment foundation. Do not add product features without an explicit request.
+Margherita is a study in real-time UI. The current scope is the repository and deployment foundation. Do not add product features without an explicit request.
 
 - Use pnpm from the repository root. Node 24 is the supported runtime.
 - `apps/web` contains the TanStack Start app and Cloudflare Worker configuration.

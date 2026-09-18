@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "margarita",
+  "name": "margherita",
   "main": "@tanstack/react-start/server-entry",
   "compatibility_date": "2026-09-17",
   "compatibility_flags": ["nodejs_compat"],
