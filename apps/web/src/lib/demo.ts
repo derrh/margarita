@@ -16,8 +16,8 @@ function componentPreferences(state: unknown): string[] {
     isObject(state) && isObject(state.node) ? Number(state.node.depth) : 0;
   if (Array.isArray(value)) {
     const uniform = value.every(isObject);
-    if (uniform && value.length > 6) return ["table", "details"];
-    if (uniform) return ["grid", "table", "details"];
+    if (uniform && value.length > 6) return ["groups", "table", "details"];
+    if (uniform) return ["groups", "grid", "table", "details"];
     return ["stack", "details"];
   }
   if (isObject(value))
@@ -70,6 +70,7 @@ function presetPreferences(state: unknown, id: string): string[] {
       (isObject(parent) && parent.component === "grid");
     return nested ? ["compact", "comfortable"] : ["comfortable", "compact"];
   }
+  if (id === "preset_groupBy") return ["by_0"];
   if (id === "preset_columns") {
     const count = children.length;
     return count <= 1 ? ["1", "2"] : count >= 5 ? ["3", "2"] : ["2", "3"];

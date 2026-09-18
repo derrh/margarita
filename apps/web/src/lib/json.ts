@@ -9,7 +9,12 @@ import {
 
 export type JsonObject = { [key: string]: JsonValue };
 export type Composite = JsonValue[] | JsonObject;
-export type Scope = { path: JsonPath; label: string; value: JsonValue };
+export type Scope = {
+  path: JsonPath;
+  label: string;
+  value: JsonValue;
+  members?: number[];
+};
 
 export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -120,11 +125,30 @@ export function labelFor(key: string | number, value: JsonValue): string {
 
 export function childScopes(scope: Scope): Scope[] {
   if (!isComposite(scope.value)) return [];
-  return entries(scope.value).map(([key, value]) => ({
+  const members = scope.members;
+  const items: [string | number, JsonValue][] =
+    members && Array.isArray(scope.value)
+      ? scope.value.map((value, index) => [members[index] ?? index, value])
+      : entries(scope.value);
+  return items.map(([key, value]) => ({
     path: [...scope.path, key],
     label: labelFor(key, value),
     value,
   }));
+}
+
+export function resolveScope(
+  input: JsonValue,
+  path: JsonPath,
+  members: number[] | undefined,
+): JsonValue | undefined {
+  const value = resolvePath(input, path);
+  if (!members) return value;
+  if (!Array.isArray(value)) return undefined;
+  const selected = members.map((index) => value[index]);
+  return selected.every((item) => item !== undefined)
+    ? (selected as JsonValue[])
+    : undefined;
 }
 
 export function httpUrl(value: JsonValue): URL | undefined {

@@ -5,6 +5,10 @@ import type { ComponentName } from "./names";
 import type { PresetAxis } from "./presets";
 
 export type PlanContext = { canExpand: boolean };
+export type Presets = Record<string, string>;
+export type PresetSource =
+  | PresetAxis
+  | ((scope: Scope) => PresetAxis | undefined);
 
 export type RenderProps = {
   node: DecidedNode;
@@ -19,12 +23,12 @@ type Base<Kind extends string> = {
   kind: Kind;
   describe: string;
   eligible(scope: Scope, context: PlanContext): boolean;
-  presets?: Record<string, PresetAxis>;
+  presets?: Record<string, PresetSource>;
   render(props: RenderProps): ReactNode;
 };
 
 export type ContainerDefinition = Base<"container"> & {
-  children(scope: Scope): Scope[];
+  children(scope: Scope, presets: Presets): Scope[];
 };
 export type LeafDefinition = Base<"leaf">;
 export type AtomicDefinition = Base<"atomic">;

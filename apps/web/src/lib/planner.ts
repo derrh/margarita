@@ -42,6 +42,7 @@ export async function* growTree({
       depth,
       label: scope.label,
       path: scope.path,
+      ...(scope.members ? { members: scope.members } : {}),
     };
     const pending: TreeNode = { ...context, status: "pending" };
     tree.push(pending);

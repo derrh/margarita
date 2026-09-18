@@ -64,8 +64,13 @@ function summarize(node: TreeNode) {
     parentId: node.parentId,
     label: node.label,
     path: node.path,
+    ...(node.members ? { members: node.members } : {}),
     component: node.status === "pending" ? "pending" : node.decision.component,
   };
+}
+
+export function scopeKey(scope: Scope): string {
+  return JSON.stringify([scope.path, scope.members ?? null]);
 }
 
 function describe(names: ComponentName[]): Record<string, string> {
@@ -104,9 +109,11 @@ export function planNode({
   const components = describe(eligible.map((definition) => definition.name));
   const axes = new Map<string, { axis: PresetAxis; users: ComponentName[] }>();
   for (const definition of eligible)
-    for (const [name, axis] of Object.entries(definition.presets ?? {})) {
+    for (const [name, source] of Object.entries(definition.presets ?? {})) {
+      const axis = typeof source === "function" ? source(scope) : source;
+      if (!axis) continue;
       const entry = axes.get(name) ?? { axis, users: [] };
-      if (entry.axis !== axis)
+      if (JSON.stringify(entry.axis) !== JSON.stringify(axis))
         throw new Error(`Preset axis ${name} differs between components.`);
       entry.users.push(definition.name);
       axes.set(name, entry);
@@ -119,14 +126,17 @@ export function planNode({
       criteria: components,
     },
   };
-  const childOptions = new Map<number, ComponentName[]>();
+  const childOptions = new Map<
+    string,
+    { index: number; options: ComponentName[] }
+  >();
   const titleOptions: Record<string, string> = {};
   if (canExpand)
     for (const [index, child] of children.entries()) {
       if (isComposite(child.value)) continue;
       const summary = `${JSON.stringify(child.label)} (${kindOf(child.value)}: ${JSON.stringify(preview(child.value))})`;
       const options = eligibleAtomics(child.value);
-      childOptions.set(index, options);
+      childOptions.set(scopeKey(child), { index, options });
       if (options.length > 1)
         questions[`child_${index}`] = {
           type: "choice",
@@ -182,6 +192,7 @@ export function planNode({
     components,
     childOptions,
     titleOptions,
+    axes,
     canExpand,
   };
 }
@@ -203,13 +214,16 @@ function chosenTitle(plan: NodePlan, result: EvaluationResult): number | null {
 }
 
 function chosenPresets(
-  presets: Record<string, PresetAxis> | undefined,
+  names: string[],
+  plan: NodePlan,
   result: EvaluationResult,
 ): Record<string, string> {
   const selected: Record<string, string> = {};
-  for (const [name, axis] of Object.entries(presets ?? {})) {
+  for (const name of names) {
+    const entry = plan.axes.get(name);
+    if (!entry) continue;
     const choice = chosen(result, `preset_${name}`);
-    if (!Object.hasOwn(axis.options, choice))
+    if (!Object.hasOwn(entry.axis.options, choice))
       throw new Error("Jev selected an unavailable preset. Try again.");
     selected[name] = choice;
   }
@@ -232,12 +246,18 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
         throw new Error("Jev selected an unavailable component. Try again.");
       const definition = definitionOf(component);
       const expanded = definition.kind === "container";
+      const presets = chosenPresets(
+        Object.keys(definition.presets ?? {}),
+        plan,
+        result,
+      );
       const titleIndex = expanded ? chosenTitle(plan, result) : null;
       const children: PlannedChild[] =
         definition.kind === "container"
-          ? definition.children(plan.scope).map((scope, index) => {
-              const options = plan.childOptions.get(index);
-              if (!options) return { scope, atomic: null, role: "primary" };
+          ? definition.children(plan.scope, presets).map((scope) => {
+              const known = plan.childOptions.get(scopeKey(scope));
+              if (!known) return { scope, atomic: null, role: "primary" };
+              const { index, options } = known;
               const answer = result.answers[`child_${index}`];
               const atomic =
                 answer?.type === "choice" ? answer.choice : options[0];
@@ -251,12 +271,7 @@ export function bindDecision(plan: NodePlan, result: EvaluationResult) {
             })
           : [];
       return {
-        decision: {
-          component,
-          expanded,
-          role: plan.role,
-          presets: chosenPresets(definition.presets, result),
-        },
+        decision: { component, expanded, role: plan.role, presets },
         children,
       };
     },

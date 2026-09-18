@@ -7,6 +7,7 @@ import { datetime } from "./datetime";
 import type { Definition, PlanContext } from "./definition";
 import { details } from "./details";
 import { grid } from "./grid";
+import { groups } from "./groups";
 import { link } from "./link";
 import { type ComponentName, componentNames } from "./names";
 import { stack } from "./stack";
@@ -17,6 +18,7 @@ export const catalog = {
   stack,
   grid,
   card,
+  groups,
   table,
   details,
   value,

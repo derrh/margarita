@@ -9,7 +9,7 @@ export const card: ContainerDefinition = {
   describe:
     "A shadcn Card titled with this node's label. Every immediate child becomes its own node inside the card. Use for one coherent entity.",
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
-  children: childScopes,
+  children: (scope) => childScopes(scope),
   presets: { density },
   render: ({ heading, presets, children }) => (
     <Card data-density={presets.density}>

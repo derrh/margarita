@@ -1,13 +1,13 @@
 import { useState } from "react";
 import type { TreeNode } from "../lib/experiment";
 
-function describePath(path: TreeNode["path"]): string {
-  if (path.length === 0) return "$";
-  return `$${path
+function describePath(node: TreeNode): string {
+  const base = `$${node.path
     .map((segment) =>
       typeof segment === "number" ? `[${segment}]` : `.${segment}`,
     )
     .join("")}`;
+  return node.members ? `${base}[${node.members.join(",")}]` : base;
 }
 
 export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
@@ -52,8 +52,7 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
             <>
               <h3>{selected.label}</h3>
               <p className="muted">
-                <code>{describePath(selected.path)}</code> · depth{" "}
-                {selected.depth}
+                <code>{describePath(selected)}</code> · depth {selected.depth}
                 {selected.status === "ready"
                   ? ` · ${selected.durationMs}ms`
                   : ""}

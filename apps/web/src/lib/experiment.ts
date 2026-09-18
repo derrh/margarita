@@ -48,6 +48,7 @@ export const NodeContextSchema = Schema.Struct({
   depth: Count,
   label: Schema.String,
   path: JsonPathSchema,
+  members: Schema.optional(Schema.mutable(Schema.Array(Count))),
 });
 export type NodeContext = typeof NodeContextSchema.Type;
 export const RoleSchema = Schema.Literal(

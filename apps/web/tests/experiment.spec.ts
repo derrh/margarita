@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
 import { eligibleAtomics } from "../src/catalog";
 import { isIsoDate } from "../src/catalog/datetime";
+import { partitions } from "../src/catalog/groups";
 import {
   type Answer,
   type JsonValue,
@@ -50,12 +51,24 @@ test("demo grows parent-first through the production Workers stream", async ({
   await expect(canvas.locator('[data-role="secondary"]')).toContainText([
     "2026-09-18 15:42 UTC",
   ]);
+  await expect(
+    canvas.locator('section[aria-label="incidents: groups"]'),
+  ).toBeVisible();
+  const critical = canvas.locator(
+    'section[aria-label="severity: Critical: grid"]',
+  );
+  await expect(critical).toContainText("Checkout failures");
+  await expect(critical).toContainText("Slow search responses");
+  await expect(critical).not.toContainText("Login latency");
+  await expect(
+    canvas.locator('section[aria-label="severity: Minor: grid"]'),
+  ).toContainText("Email delays");
   await expect(canvas.locator('.generated-grid[data-columns="2"]')).toHaveCount(
-    2,
+    3,
   );
   await expect(
     canvas.locator('.generated-grid .card[data-density="compact"]'),
-  ).toHaveCount(4);
+  ).toHaveCount(6);
   await expect(
     canvas.locator('section[aria-label="Margherita: card"] .card'),
   ).toHaveAttribute("data-density", "comfortable");
@@ -202,6 +215,42 @@ function decidedNodes(events: StreamEvent[]) {
   return [...latest.values()].filter((node) => node.status !== "pending");
 }
 
+type Path = (string | number)[];
+
+function expectExactCoverage(
+  input: JsonValue,
+  nodes: ReturnType<typeof decidedNodes>,
+) {
+  const leaves = nodes.filter((node) => !node.decision.expanded);
+  const primitivePaths: Path[] = [];
+  const walk = (value: JsonValue, path: Path) => {
+    if (value !== null && typeof value === "object") {
+      const entries = Array.isArray(value)
+        ? value.map((item, index): [number, JsonValue] => [index, item])
+        : Object.entries(value);
+      if (entries.length > 0) {
+        for (const [key, child] of entries) walk(child, [...path, key]);
+        return;
+      }
+    }
+    primitivePaths.push(path);
+  };
+  walk(input, []);
+  const owns = (leaf: (typeof leaves)[number], path: Path) => {
+    const prefix = leaf.path;
+    if (prefix.length > path.length) return false;
+    if (!prefix.every((segment, index) => segment === path[index]))
+      return false;
+    if (!leaf.members) return true;
+    const next = path[prefix.length];
+    return typeof next === "number" && leaf.members.includes(next);
+  };
+  for (const primitive of primitivePaths) {
+    const owners = leaves.filter((leaf) => owns(leaf, primitive));
+    expect(owners, `owners of ${JSON.stringify(primitive)}`).toHaveLength(1);
+  }
+}
+
 test("planner preserves its event, prompt, and binding contract", async () => {
   const input: JsonValue = {
     title: "Checkout",
@@ -254,31 +303,7 @@ test("expansion covers every input path exactly once and obeys budgets", async (
     limits.depth,
   );
 
-  type Path = (string | number)[];
-  const leafPaths = nodes
-    .filter((node) => !node.decision.expanded)
-    .map((node) => node.path);
-  const primitivePaths: Path[] = [];
-  const walk = (value: JsonValue, path: Path) => {
-    if (value !== null && typeof value === "object") {
-      const entries = Array.isArray(value)
-        ? value.map((item, index): [number, JsonValue] => [index, item])
-        : Object.entries(value);
-      if (entries.length > 0) {
-        for (const [key, child] of entries) walk(child, [...path, key]);
-        return;
-      }
-    }
-    primitivePaths.push(path);
-  };
-  walk(input, []);
-  const isPrefix = (prefix: Path, path: Path) =>
-    prefix.length <= path.length &&
-    prefix.every((segment, index) => segment === path[index]);
-  for (const primitive of primitivePaths) {
-    const owners = leafPaths.filter((leaf) => isPrefix(leaf, primitive));
-    expect(owners, `owners of ${JSON.stringify(primitive)}`).toHaveLength(1);
-  }
+  expectExactCoverage(input, nodes);
 
   for (const node of nodes) {
     if (node.parentId === null) continue;
@@ -370,6 +395,99 @@ test("roles: the title child becomes the heading and hidden children stay in the
       criteria: expect.objectContaining({ none: expect.any(String) }),
     });
   }
+});
+
+const incidents: JsonValue = [
+  { id: "a", team: "Platform", status: "Blocked", detail: { p: 1 } },
+  { id: "b", team: "Platform", status: "Done", detail: { p: 2 } },
+  { id: "c", team: "Product", status: "Blocked", detail: { p: 3 } },
+  { id: "d", team: "Support", status: "Done", detail: { p: 4 } },
+  { id: "e", team: "Support", status: "Done", detail: { p: 5 } },
+];
+
+test("partitions offer only complete scalar properties with 2..n-1 values", () => {
+  const found = partitions(incidents);
+  expect(found.map((partition) => partition.key)).toEqual(["team", "status"]);
+  expect(found[0]?.groups.map((group) => [group.label, group.members])).toEqual(
+    [
+      ["team: Platform", [0, 1]],
+      ["team: Product", [2]],
+      ["team: Support", [3, 4]],
+    ],
+  );
+  expect(found[0]?.description).toBe(
+    'Group by "team": Platform (2), Product (1), Support (2).',
+  );
+  expect(partitions([{ a: 1 }, { a: 2 }])).toEqual([]);
+  expect(partitions([{ a: 1 }, { a: 1 }, { b: 1 }])).toEqual([]);
+});
+
+test("grouping owns array members exactly once and nests through group nodes", async () => {
+  const grouping: Evaluator = (evaluation) =>
+    Effect.sync(() => {
+      const answers: Record<string, Answer> = {};
+      for (const [id, question] of Object.entries(evaluation.questions)) {
+        if (question.type !== "choice") continue;
+        const keys = Object.keys(question.criteria);
+        const choice =
+          id === "component"
+            ? ["groups", "stack", "table", "details", "value"].find((name) =>
+                keys.includes(name),
+              )
+            : id === "preset_groupBy"
+              ? keys.includes("by_1")
+                ? "by_1"
+                : "by_0"
+              : keys[0];
+        if (!choice) throw new Error(`no choice for ${id}`);
+        answers[id] = {
+          type: "choice",
+          choice,
+          confidence: 1,
+          probabilities: Object.fromEntries(
+            keys.map((key) => [key, key === choice ? 1 : 0]),
+          ),
+        };
+      }
+      return { answers, usage: { input_tokens: 1, output_tokens: 1 } };
+    });
+  const nodes = decidedNodes(await collect(incidents, grouping));
+  const root = nodes[0];
+  expect(root?.decision).toMatchObject({
+    component: "groups",
+    presets: { groupBy: "by_1" },
+  });
+  const groupNodes = nodes.filter((node) => node.parentId === root?.id);
+  expect(groupNodes.map((node) => [node.label, node.members])).toEqual([
+    ["status: Blocked", [0, 2]],
+    ["status: Done", [1, 3, 4]],
+  ]);
+  const [blocked, done] = groupNodes;
+  expect(blocked?.status).toBe("ready");
+  if (blocked?.status === "ready") {
+    expect(blocked.evaluation.state).toMatchObject({
+      value: [
+        expect.objectContaining({ id: "a" }),
+        expect.objectContaining({ id: "c" }),
+      ],
+    });
+    expect(blocked.evaluation.questions).not.toHaveProperty("preset_groupBy");
+    expect(blocked.decision.component).toBe("stack");
+  }
+  expect(
+    nodes.filter((node) => node.parentId === blocked?.id).map((n) => n.path),
+  ).toEqual([[0], [2]]);
+  if (done?.status === "ready") {
+    const groupBy = done.evaluation.questions.preset_groupBy;
+    expect(groupBy?.type === "choice" ? groupBy.criteria : null).toEqual({
+      by_0: 'Group by "team": Platform (1), Support (2).',
+    });
+    expect(done.decision.component).toBe("groups");
+  }
+  const support = nodes.find((node) => node.label === "team: Support");
+  expect(support?.members).toEqual([3, 4]);
+  expect(support?.path).toEqual([]);
+  expectExactCoverage(incidents, nodes);
 });
 
 test("demo picks grid columns from the child count", async ({ request }) => {

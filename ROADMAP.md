@@ -42,6 +42,8 @@ Done when: nested cards inside a grid render compact by default, and a grid of t
 
 ## 4. Grouping as a component
 
+Status: done. `catalog/groups.tsx` owns partition discovery, a dynamic `groupBy` preset axis, and group child scopes; `Scope` and `NodeContext` carry `members`. Live, Jev chose `severity` for incidents and `team` for tasks when asked how to group, but preferred `table` over `groups` for both root-level arrays (p≈0.2). Making grouping win more often is a catalog-description question for the design pass.
+
 Bring back "group array elements by a shared property", which the record-array version offered and the path-owned generalization dropped.
 
 Code enumerates candidate partitions (by each scalar property with 2..n-1 distinct values, plus one-per-element). Jev picks one. Implemented as a container whose `children(scope)` returns virtual scopes carrying a path plus a member-index subset, so the planner never learns that grouping exists. Requires `Scope` to carry an optional `members` selector and the renderer to resolve it.
@@ -67,6 +69,7 @@ Independent of Jev. The presets above are only as good as the CSS behind them. A
 - How a badge, a date, and a link sit on one line.
 - Card nesting: what a card inside a grid inside a card looks like at depth 3.
 - Table density and column width rules for mixed text and numbers.
+- Component descriptions as design guidance. Jev picks `table` for every uniform array so far; the table description should own its limits (cramped past ~6 columns, hides nesting) and `groups`/`grid` should say when they read better.
 - Empty and pending states at every level.
 
 Budget this alongside step 3; do not let Jev decisions substitute for it.

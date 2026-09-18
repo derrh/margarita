@@ -1,6 +1,6 @@
 import { definitionOf } from "../catalog";
 import type { DecidedNode, JsonValue, TreeNode } from "../lib/experiment";
-import { displayValue, resolvePath } from "../lib/json";
+import { displayValue, resolvePath, resolveScope } from "../lib/json";
 import { Skeleton } from "./ui";
 
 type TreeProps = {
@@ -53,7 +53,7 @@ function PendingNode({ label, stopped }: { label: string; stopped: boolean }) {
 }
 
 function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
-  const value = resolvePath(tree.input, node.path);
+  const value = resolveScope(tree.input, node.path, node.members);
   if (value === undefined) {
     return (
       <p className="muted" data-node-id={node.id}>

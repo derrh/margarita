@@ -9,7 +9,12 @@ export const details: LeafDefinition = {
     "A plain list of every immediate property with its exact value. A leaf: nested values appear as JSON.",
   eligible: (scope) => isComposite(scope.value),
   render: ({ node, value, heading }) => {
-    const scopes = childScopes({ path: node.path, label: node.label, value });
+    const scopes = childScopes({
+      path: node.path,
+      label: node.label,
+      value,
+      members: node.members,
+    });
     return (
       <>
         <NodeHeading label={heading} component="details" />

@@ -43,10 +43,26 @@ export const sample: JsonValue = {
     {
       id: "inc-42",
       title: "Slow search responses",
-      severity: "Investigating",
+      severity: "Critical",
       startedAt: "2026-09-18T11:02:00Z",
       resolved: true,
       detail: "Search latency increased after the latest release.",
+    },
+    {
+      id: "inc-43",
+      title: "Login latency",
+      severity: "Minor",
+      startedAt: "2026-09-18T12:40:00Z",
+      resolved: true,
+      detail: "Resolved by warming the session cache.",
+    },
+    {
+      id: "inc-44",
+      title: "Email delays",
+      severity: "Minor",
+      startedAt: "2026-09-18T13:05:00Z",
+      resolved: false,
+      detail: "Queue backlog in the EU region.",
     },
   ],
   today: {

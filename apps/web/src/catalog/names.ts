@@ -2,6 +2,7 @@ export const componentNames = [
   "stack",
   "grid",
   "card",
+  "groups",
   "table",
   "details",
   "value",
