@@ -1,6 +1,7 @@
 import { NodeHeading, Table } from "../components/ui";
-import type { JsonValue } from "../lib/experiment";
+import type { DecidedNode, JsonValue } from "../lib/experiment";
 import { displayValue, isObject, type JsonObject } from "../lib/json";
+import { renderCell } from "./cell";
 import type { LeafDefinition } from "./definition";
 import { density } from "./presets";
 
@@ -20,14 +21,15 @@ export const table: LeafDefinition = {
   name: "table",
   kind: "leaf",
   describe:
-    "A shadcn Table with one row per element and one column per property. Best when a reader compares the same few properties across rows. Columns get cramped past six properties, nested values appear as JSON, and rows cannot show an avatar or a formatted date. A leaf.",
+    "A shadcn Table with one row per element and one column per property. Best when a reader compares the same few properties across rows. Unambiguous dates, sizes, and percentages are formatted in place; columns get cramped past six properties, nested values appear as JSON, and rows cannot show an avatar. A leaf.",
   eligible: (scope) => isTabular(scope.value),
   presets: { density },
-  render: ({ value, heading, level, presets }) => (
+  render: ({ node, value, heading, level, presets }) => (
     <>
       <NodeHeading heading={heading} level={level} />
       {isTabular(value) ? (
         <ValueTable
+          node={node}
           rows={value}
           label={heading ?? "Table"}
           density={presets.density}
@@ -40,10 +42,12 @@ export const table: LeafDefinition = {
 };
 
 function ValueTable({
+  node,
   rows,
   label,
   density,
 }: {
+  node: DecidedNode;
   rows: JsonObject[];
   label: string;
   density: string | undefined;
@@ -77,9 +81,9 @@ function ValueTable({
           <tr key={index}>
             {columns.map((column) => (
               <td key={column} data-kind={kinds.get(column)}>
-                {displayValue(
-                  Object.hasOwn(row, column) ? row[column] : undefined,
-                )}
+                {Object.hasOwn(row, column) && row[column] !== undefined
+                  ? renderCell(node, row[column], column, row)
+                  : displayValue(undefined)}
               </td>
             ))}
           </tr>

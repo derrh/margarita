@@ -769,6 +769,37 @@ test("semantic leaves are offered only when the key and value agree", () => {
   expect(formatBytes(512)).toBe("512 B");
 });
 
+test("table and details cells format unambiguous values without a Jev decision", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("JSON input").fill(
+    JSON.stringify(
+      Array.from({ length: 7 }, (_, i) => ({
+        id: `inc-${i}`,
+        startedAt: `2026-09-1${i}T09:14:00Z`,
+        amount: 99000 + i,
+        pop: 0.35,
+        size_bytes: 4976000,
+        nested: { a: i },
+      })),
+    ),
+  );
+  await page.getByRole("button", { name: "Run demo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Tree complete");
+  const table = page.locator(".preview-canvas table");
+  await expect(table).toBeVisible();
+  await expect(
+    table.locator('td time[datetime="2026-09-10T09:14:00Z"]'),
+  ).toHaveText("2026-09-10 09:14 UTC");
+  await expect(table.locator('td data[value="4976000"]').first()).toHaveText(
+    "4.7 MB",
+  );
+  await expect(table.locator("td", { hasText: /^99000$/ })).toHaveCount(1);
+  await expect(table.locator("td", { hasText: /^0\.35$/ })).toHaveCount(7);
+  await expect(table.locator("td", { hasText: '{"a":0}' })).toHaveCount(1);
+});
+
 test("demo formats money, epochs, percentages, and sizes with the raw value in reach", async ({
   page,
 }) => {

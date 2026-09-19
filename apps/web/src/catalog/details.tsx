@@ -1,5 +1,6 @@
 import { NodeHeading } from "../components/ui";
 import { childScopes, displayValue, isComposite } from "../lib/json";
+import { renderCell } from "./cell";
 import type { LeafDefinition } from "./definition";
 
 export const details: LeafDefinition = {
@@ -25,7 +26,14 @@ export const details: LeafDefinition = {
             {scopes.map((scope) => (
               <div className="details-row" key={JSON.stringify(scope.path)}>
                 <dt>{scope.label}</dt>
-                <dd>{displayValue(scope.value)}</dd>
+                <dd>
+                  {renderCell(
+                    node,
+                    scope.value,
+                    scope.path.at(-1) ?? "",
+                    value,
+                  )}
+                </dd>
               </div>
             ))}
           </dl>
