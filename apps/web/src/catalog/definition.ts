@@ -28,7 +28,9 @@ type Base<Kind extends string> = {
   kind: Kind;
   describe: string;
   eligible(scope: Scope, context: PlanContext): boolean;
-  presets?: Record<string, PresetSource>;
+  presets?:
+    | Record<string, PresetSource>
+    | ((scope: Scope) => Record<string, PresetAxis>);
   render(props: RenderProps): ReactNode;
 };
 

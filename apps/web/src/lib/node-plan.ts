@@ -125,8 +125,12 @@ export function planNode({
   const eligible = eligibleComponents(scope, { canExpand });
   const components = describe(eligible.map((definition) => definition.name));
   const axes = new Map<string, { axis: PresetAxis; users: ComponentName[] }>();
-  for (const definition of eligible)
-    for (const [name, source] of Object.entries(definition.presets ?? {})) {
+  for (const definition of eligible) {
+    const presets =
+      typeof definition.presets === "function"
+        ? definition.presets(scope)
+        : (definition.presets ?? {});
+    for (const [name, source] of Object.entries(presets)) {
       const axis = typeof source === "function" ? source(scope) : source;
       if (!axis) continue;
       const entry = axes.get(name) ?? { axis, users: [] };
@@ -135,6 +139,7 @@ export function planNode({
       entry.users.push(definition.name);
       axes.set(name, entry);
     }
+  }
   const questions: Record<string, Question> = {
     component: {
       type: "choice",
@@ -304,9 +309,8 @@ export function bindDecision(
       const definition = definitionOf(component);
       const expanded = definition.kind === "container";
       const presets: Record<string, string> = {};
-      for (const name of Object.keys(definition.presets ?? {})) {
-        const entry = plan.axes.get(name);
-        if (!entry) continue;
+      for (const [name, entry] of plan.axes) {
+        if (!entry.users.includes(component)) continue;
         presets[name] = bind.choice(
           `preset_${name}`,
           Object.keys(entry.axis.options),

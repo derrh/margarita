@@ -658,7 +658,7 @@
               "stack": "A vertical container. Every immediate child becomes its own node beneath this one. Use for a sequence of distinct sections.",
               "grid": "A responsive multi-column container. Every immediate child becomes its own node, usually a card. Use for a handful of independent items of comparable importance that a reader browses rather than compares column by column.",
               "card": "A shadcn Card titled with this node's label. Every immediate child becomes its own node inside the card. Use for one coherent entity.",
-              "table": "A shadcn Table with one row per element and one column per property. Best when a reader compares the same few properties across rows. Unambiguous dates, sizes, and percentages are formatted in place; columns get cramped past six properties, nested values appear as JSON, and rows cannot show an avatar. A leaf.",
+              "table": "A shadcn Table with one row per element and one column per property. Best when a reader compares the same few properties across rows. Each column gets its own format and weight, and one column can name the rows. Columns get cramped past six properties, nested values appear as JSON, and rows cannot show an avatar. A leaf.",
               "details": "A plain list of every immediate property with its exact value. A leaf: nested values appear as JSON."
             }
           },
@@ -685,6 +685,48 @@
               "1": "One column. Children stack vertically at full width.",
               "2": "Two columns. Balanced for two to four children of similar size.",
               "3": "Three columns. For five or more small, comparable children."
+            }
+          },
+          "preset_column_0_format": {
+            "type": "choice",
+            "instructions": "Assuming this node is a table: How should every cell in column \"id\" be shown? Sample values: \"1\", \"2\". Formatted presentations change only how a value reads; the original stays in a tooltip. This answer is ignored for other components.",
+            "criteria": {
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
+              "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
+            }
+          },
+          "preset_column_0_role": {
+            "type": "choice",
+            "instructions": "Assuming this node is a table: How important is column \"id\" (\"1\", \"2\") to a reader of this table? This answer is ignored for other components.",
+            "criteria": {
+              "primary": "Show at full weight. A reader compares or scans this column.",
+              "secondary": "Show muted. Supporting detail such as identifiers and timestamps that a reader rarely needs.",
+              "hidden": "Drop the column. Only for type discriminators, internal fields, or a column whose value is identical in every row. Hidden columns are listed in a note."
+            }
+          },
+          "preset_column_1_format": {
+            "type": "choice",
+            "instructions": "Assuming this node is a table: How should every cell in column \"kind\" be shown? Sample values: \"issue\", \"meeting\". Formatted presentations change only how a value reads; the original stays in a tooltip. This answer is ignored for other components.",
+            "criteria": {
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
+              "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
+            }
+          },
+          "preset_column_1_role": {
+            "type": "choice",
+            "instructions": "Assuming this node is a table: How important is column \"kind\" (\"issue\", \"meeting\") to a reader of this table? This answer is ignored for other components.",
+            "criteria": {
+              "primary": "Show at full weight. A reader compares or scans this column.",
+              "secondary": "Show muted. Supporting detail such as identifiers and timestamps that a reader rarely needs.",
+              "hidden": "Drop the column. Only for type discriminators, internal fields, or a column whose value is identical in every row. Hidden columns are listed in a note."
+            }
+          },
+          "preset_rowLabel": {
+            "type": "choice",
+            "instructions": "Assuming this node is a table: Which column names each row? It is shown first and emphasized as the row header. Choose none if no column identifies a row on its own. This answer is ignored for other components.",
+            "criteria": {
+              "none": "No row label; keep source order.",
+              "column_1": "Use \"kind\" (\"issue\", \"meeting\") as the row label."
             }
           }
         }
@@ -729,6 +771,53 @@
               "1": 0,
               "2": 0,
               "3": 1
+            }
+          },
+          "preset_column_0_format": {
+            "type": "choice",
+            "choice": "badge",
+            "confidence": 1,
+            "probabilities": {
+              "value": 0,
+              "badge": 1
+            }
+          },
+          "preset_column_0_role": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "preset_column_1_format": {
+            "type": "choice",
+            "choice": "badge",
+            "confidence": 1,
+            "probabilities": {
+              "value": 0,
+              "badge": 1
+            }
+          },
+          "preset_column_1_role": {
+            "type": "choice",
+            "choice": "hidden",
+            "confidence": 1,
+            "probabilities": {
+              "primary": 0,
+              "secondary": 0,
+              "hidden": 1
+            }
+          },
+          "preset_rowLabel": {
+            "type": "choice",
+            "choice": "column_1",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "column_1": 1
             }
           }
         },

@@ -54,7 +54,9 @@ Done when: the incidents array in the sample can render as two groups by `severi
 
 Status: done. An Impeccable critique scored the generated output 15/32 and found the leaf, avatar, and details CSS missing entirely (deleted by a cleanup in `38ead15`); restoring it and rendering roles was the P0. The pass also removed component tags from the reading surface, tied heading level and scale to depth, moved avatars into card headers, made nested cards tinted panels, tuned the table/grid/groups descriptions and partition menu, and added five Jev questions: label form, hero value, secondary layout, primitive list style, and sibling consistency (which reuses the first element's answers and saves N−1 calls). Critique snapshot: `.impeccable/critique/`.
 
-Still open from the critique: number formatting (step 5), a collapsed-by-default option for deep containers, link text shortening, and re-running the critique for a new score.
+Follow-ups landed since: secondaries fall back to rows when nothing primary sits above them; dates format for the reader's locale and time zone; table and details cells format unambiguous values in code; and tables ask Jev per column for a format, a role (primary, secondary, hidden), and which column labels the rows. Live, Jev hid `object`, formatted Stripe amounts as minor units and `dt` as an epoch, and chose `dt_txt` as the weather row label.
+
+Still open from the critique: a collapsed-by-default option for deep containers, link text shortening, the `columns` orphan case, and re-running the critique for a new score. Money inside table rows cannot see a `currency` that lives on an ancestor rather than a sibling; a currency lookup that walks ancestors would fix `990.00` → `$990.00`.
 
 ## 5. Semantic leaves
 

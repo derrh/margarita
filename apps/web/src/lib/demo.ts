@@ -75,6 +75,15 @@ function labelPreferences(keys: string[]): string[] {
     : ["sentence", "raw"];
 }
 
+function columnName(state: unknown, id: string): string {
+  const index = Number(/\d+/.exec(id)?.[0] ?? -1);
+  const rows = isObject(state) && Array.isArray(state.value) ? state.value : [];
+  const columns = [
+    ...new Set(rows.flatMap((row) => (isObject(row) ? Object.keys(row) : []))),
+  ];
+  return columns[index] ?? "";
+}
+
 function presetPreferences(state: unknown, id: string): string[] {
   const node = isObject(state) && isObject(state.node) ? state.node : {};
   const ancestors =
@@ -89,6 +98,28 @@ function presetPreferences(state: unknown, id: string): string[] {
     return nested ? ["compact", "comfortable"] : ["comfortable", "compact"];
   }
   if (id === "preset_groupBy") return ["by_0"];
+  if (id === "preset_rowLabel") return ["column_0", "none"];
+  if (/^preset_column_\d+_format$/.test(id))
+    return [
+      "datetime",
+      "epochDate",
+      "epochMillis",
+      "moneyMinor",
+      "money",
+      "percent",
+      "percent100",
+      "bytes",
+      "number",
+      "link",
+      "badge",
+      "value",
+    ];
+  if (/^preset_column_\d+_role$/.test(id)) {
+    const columnKey = columnName(state, id);
+    if (hiddenKeys.test(columnKey)) return ["hidden", "secondary", "primary"];
+    if (secondaryKeys.test(columnKey)) return ["secondary", "primary"];
+    return ["primary"];
+  }
   if (id === "preset_secondaries") return ["footer"];
   if (id === "preset_list") return ["chips", "bullets"];
   if (id === "preset_elements") return ["uniform"];
