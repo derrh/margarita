@@ -243,6 +243,16 @@ function ValueList({
   );
 }
 
+function secondaryLayout(
+  chosen: string | undefined,
+  above: number,
+  count: number,
+): string {
+  const layout = chosen ?? "footer";
+  if (layout === "footer" && (above === 0 || count > 4)) return "rows";
+  return layout;
+}
+
 function Secondaries({
   nodes,
   layout,
@@ -324,7 +334,11 @@ function Children({
       {secondaries.length > 0 && (
         <Secondaries
           nodes={secondaries}
-          layout={presets.secondaries ?? "footer"}
+          layout={secondaryLayout(
+            presets.secondaries,
+            heroes.length + leaves.length,
+            secondaries.length,
+          )}
           input={tree.input}
         />
       )}

@@ -832,6 +832,28 @@ test("leaf rows, avatars, and secondary roles are styled", async ({ page }) => {
   await expect(page.locator(".hidden-note")).toHaveText("1 property hidden");
 });
 
+test("secondaries fall back to rows when nothing primary sits above them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("JSON input").fill(
+    JSON.stringify({
+      repo: {
+        name: "Margherita",
+        html_url: "https://github.com/derrh/margherita",
+        created_at: "2026-09-17T16:12:04Z",
+        pushed_at: "2026-09-18T22:08:41Z",
+        node_id: "R_kgDO",
+      },
+    }),
+  );
+  await page.getByRole("button", { name: "Run demo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Tree complete");
+  const card = page.locator('section[data-component="card"]');
+  await expect(card.locator(".leaf-meta")).toHaveCount(0);
+  await expect(card.locator(".leaf-rows .leaf-field")).toHaveCount(4);
+});
+
 test("mobile layout contains long values without horizontal page overflow", async ({
   page,
 }) => {
