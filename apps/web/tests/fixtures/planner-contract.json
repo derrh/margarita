@@ -137,9 +137,9 @@
           },
           "child_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"title\" (string: \"Checkout\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"title\" (string: \"Checkout\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -154,9 +154,9 @@
           },
           "child_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"open\" (boolean: \"true\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"open\" (boolean: \"true\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -180,9 +180,9 @@
           },
           "child_2": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"updatedAt\" (string: \"2026-09-18T10:00:00Z\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"updatedAt\" (string: \"2026-09-18T10:00:00Z\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
               "datetime": "A formatted UTC date or time. The original ISO 8601 string is preserved in a tooltip."
             }
@@ -198,9 +198,9 @@
           },
           "child_3": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"url\" (string: \"https://example.com/checkout\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"url\" (string: \"https://example.com/checkout\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
               "link": "A clickable link to this URL."
             }
@@ -923,9 +923,9 @@
           },
           "child_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"id\" (number: \"1\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"id\" (number: \"1\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -940,9 +940,9 @@
           },
           "child_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"issue\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"issue\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -1321,9 +1321,9 @@
           },
           "child_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"id\" (number: \"2\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"id\" (number: \"2\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -1338,9 +1338,9 @@
           },
           "child_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"meeting\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"kind\" (string: \"meeting\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },
@@ -1726,9 +1726,9 @@
           },
           "child_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how should its child \"count\" (number: \"2\") be shown? This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, how should its child \"count\" (number: \"2\") be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.",
             "criteria": {
-              "value": "Plain text showing the exact value.",
+              "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers."
             }
           },

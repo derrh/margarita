@@ -82,7 +82,12 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
   if (definition.kind === "atomic") {
     return (
       <dl className="leaf-list">
-        <LeafField node={node} value={value} definition={definition} />
+        <LeafField
+          node={node}
+          value={value}
+          parent={resolvePath(tree.input, node.path.slice(0, -1))}
+          definition={definition}
+        />
       </dl>
     );
   }
@@ -105,6 +110,7 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
       ? definitionOf(leadingNode.decision.component).render({
           node: leadingNode,
           value: leadingValue,
+          parent: value,
           heading: heading ?? node.label,
           level: 6,
           presets: {},
@@ -125,6 +131,7 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
       {definition.render({
         node,
         value,
+        parent: resolveScope(tree.input, node.path.slice(0, -1), undefined),
         heading,
         level: Math.min(2 + node.depth, 6) as 2 | 3 | 4 | 5 | 6,
         presets: node.decision.presets,
@@ -145,10 +152,12 @@ function DecidedNodeView({ node, ...tree }: TreeProps & { node: DecidedNode }) {
 function LeafField({
   node,
   value,
+  parent,
   definition,
 }: {
   node: DecidedNode;
   value: JsonValue;
+  parent: JsonValue | undefined;
   definition: Definition;
 }) {
   return (
@@ -166,6 +175,7 @@ function LeafField({
         {definition.render({
           node,
           value,
+          parent,
           heading: node.label,
           level: 6,
           presets: node.decision.presets,
@@ -196,6 +206,7 @@ function Leaves({
             key={node.id}
             node={node}
             value={value}
+            parent={resolvePath(input, node.path.slice(0, -1))}
             definition={definitionOf(node.decision.component)}
           />
         );
@@ -230,6 +241,7 @@ function ValueList({
             {definitionOf(node.decision.component).render({
               node,
               value,
+              parent: resolvePath(input, node.path.slice(0, -1)),
               heading: node.label,
               level: 6,
               presets: node.decision.presets,

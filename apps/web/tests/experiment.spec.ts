@@ -2,8 +2,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { Effect } from "effect";
 import { eligibleAtomics } from "../src/catalog";
+import { formatBytes } from "../src/catalog/bytes";
 import { isIsoDate } from "../src/catalog/datetime";
 import { partitions } from "../src/catalog/groups";
+import { formatMoney } from "../src/catalog/money";
 import {
   type Answer,
   type JsonValue,
@@ -67,7 +69,7 @@ test("demo grows parent-first through the production Workers stream", async ({
     canvas.locator('.value-list[data-list="bullets"] li'),
   ).toHaveCount(2);
   await expect(canvas.getByText("Item 1")).toHaveCount(0);
-  await expect(canvas.locator(".leaf-hero .leaf-value")).toHaveText("18420");
+  await expect(canvas.locator(".leaf-hero .leaf-value")).toHaveText("18,420");
   const critical = canvas.locator(
     'section[data-component="grid"][aria-label="Critical"]',
   );
@@ -462,7 +464,7 @@ test("partitions offer only complete scalar properties with 2..n-1 values", () =
     { level: 3, kind: "a" },
   ]);
   expect(ranked.map((partition) => partition.key)).toEqual(["kind", "level"]);
-  expect(eligibleAtomics(128000)).toEqual(["value"]);
+  expect(eligibleAtomics(128000)).toEqual(["value", "number"]);
   expect(eligibleAtomics(42)).toEqual(["value", "badge"]);
 });
 
@@ -716,6 +718,82 @@ test("atomic eligibility validates dates and URLs strictly", () => {
   expect(eligibleAtomics("javascript:alert(1)")).toEqual(["value", "badge"]);
   expect(eligibleAtomics("line\nbreak")).toEqual(["value"]);
   expect(eligibleAtomics(null)).toEqual(["value"]);
+});
+
+test("semantic leaves are offered only when the key and value agree", () => {
+  const invoice = { currency: "usd", amount_due: 128000, pop: 0.35 };
+  expect(
+    eligibleAtomics(128000, { key: "amount_due", parent: invoice }),
+  ).toEqual(["value", "number", "money", "moneyMinor"]);
+  expect(eligibleAtomics(12.5, { key: "price" })).toEqual(["value", "money"]);
+  expect(eligibleAtomics(128000, { key: "requests" })).toEqual([
+    "value",
+    "number",
+  ]);
+  expect(eligibleAtomics(0.35, { key: "pop" })).toEqual([
+    "value",
+    "percent",
+    "percent100",
+  ]);
+  expect(eligibleAtomics(35, { key: "error_rate" })).toEqual([
+    "value",
+    "badge",
+    "percent100",
+  ]);
+  expect(eligibleAtomics(0.35, { key: "weight" })).toEqual(["value"]);
+  expect(eligibleAtomics(1758196800, { key: "dt" })).toEqual([
+    "value",
+    "number",
+    "epochDate",
+  ]);
+  expect(eligibleAtomics(1758196800000, { key: "created_at" })).toEqual([
+    "value",
+    "number",
+    "epochMillis",
+  ]);
+  expect(eligibleAtomics(1758196800, { key: "visitors" })).toEqual([
+    "value",
+    "number",
+  ]);
+  expect(eligibleAtomics(4976000, { key: "size_bytes" })).toEqual([
+    "value",
+    "number",
+    "bytes",
+  ]);
+  expect(formatMoney(1280, "USD")).toBe("$1,280.00");
+  expect(formatMoney(1280, "EUR")).toBe("€1,280.00");
+  expect(formatMoney(1280, undefined)).toBe("1,280.00");
+  expect(formatMoney(5, "XXX")).toMatch(/5\.00/);
+  expect(formatBytes(4976000)).toBe("4.7 MB");
+  expect(formatBytes(2048)).toBe("2 KB");
+  expect(formatBytes(512)).toBe("512 B");
+});
+
+test("demo formats money, epochs, percentages, and sizes with the raw value in reach", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("JSON input").fill(
+    JSON.stringify({
+      currency: "usd",
+      amount_due: 128000,
+      created: 1758196800,
+      pop: 0.35,
+      size_bytes: 4976000,
+      requests: 18420,
+    }),
+  );
+  await page.getByRole("button", { name: "Run demo", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Tree complete");
+  const canvas = page.locator(".preview-canvas");
+  await expect(canvas.locator('data[value="128000"]')).toHaveText("$1,280.00");
+  await expect(canvas.locator('time[title="1758196800"]')).toHaveText(
+    "2025-09-18 12:00 UTC",
+  );
+  await expect(canvas.locator('data[value="0.35"]')).toHaveText("35%");
+  await expect(canvas.locator('data[value="4976000"]')).toHaveText("4.7 MB");
+  await expect(canvas.locator('data[value="18420"]')).toHaveText("18,420");
+  await expect(canvas.locator(".leaf-hero data")).toHaveText("$1,280.00");
 });
 
 test("stream decoder handles split UTF-8 and detects truncated output", async () => {

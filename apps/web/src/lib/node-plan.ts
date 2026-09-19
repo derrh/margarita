@@ -172,12 +172,15 @@ export function planNode({
         childPlans.set(scopeKey(child), { index, options: null, labels });
         continue;
       }
-      const options = eligibleAtomics(child.value);
+      const options = eligibleAtomics(child.value, {
+        key: child.path.at(-1),
+        parent: scope.value,
+      });
       childPlans.set(scopeKey(child), { index, options, labels });
       if (options.length > 1)
         questions[`child_${index}`] = {
           type: "choice",
-          instructions: `Assuming this node is a container, how should its child ${summary} be shown? This answer is ignored for leaf components.`,
+          instructions: `Assuming this node is a container, how should its child ${summary} be shown? Formatted presentations (dates, amounts, percentages, sizes, separators) change only how the value reads; the original stays in a tooltip and in the inspector. Prefer them when the property name and value indicate that kind. This answer is ignored for leaf components.`,
           criteria: describe(options),
         };
       questions[`role_${index}`] = {

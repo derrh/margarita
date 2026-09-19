@@ -104,9 +104,22 @@ function childPreferences(state: unknown, id: string): string[] {
   const short =
     typeof child === "boolean" ||
     (typeof child === "string" && child.length <= 24 && !/[\n:]/.test(child));
+  const semantic = [
+    "datetime",
+    "epochDate",
+    "epochMillis",
+    "moneyMinor",
+    "money",
+    "percent",
+    "percent100",
+    "bytes",
+    "number",
+    "avatar",
+    "link",
+  ];
   return short
-    ? ["datetime", "avatar", "link", "badge", "value"]
-    : ["datetime", "avatar", "link", "value", "badge"];
+    ? [...semantic, "badge", "value"]
+    : [...semantic, "value", "badge"];
 }
 
 function demoAnswers(evaluation: Evaluation) {

@@ -10,5 +10,13 @@ export const componentNames = [
   "datetime",
   "link",
   "avatar",
+  "number",
+  "money",
+  "moneyMinor",
+  "percent",
+  "percent100",
+  "epochDate",
+  "epochMillis",
+  "bytes",
 ] as const;
 export type ComponentName = (typeof componentNames)[number];

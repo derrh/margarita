@@ -58,6 +58,10 @@ Still open from the critique: number formatting (step 5), a collapsed-by-default
 
 ## 5. Semantic leaves
 
+Status: done, except `coordinates`. `number`, `money`/`moneyMinor`, `percent`/`percent100`, `epochDate`/`epochMillis`, and `bytes` live in `catalog/`, each eligible only when key and value agree (money also reads a sibling `currency`). Live, Jev chose `moneyMinor` for Stripe amounts, `epochDate` for `sunrise`/`sunset` at full confidence, `number` for a population, and kept `value` for identifiers. As with labels, the first run leaned `value` until the question said that formatting keeps the original in a tooltip; the goal's "never rewrite values" reads as a ban on formatting unless the question says otherwise.
+
+`coordinates` is deferred: one node presenting two sibling paths (`lat`, `lon`) does not fit path ownership. It needs either a container that adopts sibling scopes, or a parent-level "merge these children" answer.
+
 New primitive components with strict eligibility in code and the raw value preserved in a tooltip:
 
 - `money` for integers under keys like `amount*`, `*_minor`, `price` with a sibling `currency`.

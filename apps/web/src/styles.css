@@ -492,6 +492,9 @@ button:hover:not(:disabled) {
 .leaf-value a:hover {
   text-decoration-color: var(--accent);
 }
+.leaf-value data {
+  cursor: help;
+}
 .leaf-value time {
   text-decoration: underline dotted #c9d6cb;
   text-underline-offset: 3px;

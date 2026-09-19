@@ -4,7 +4,8 @@ import type { AtomicDefinition } from "./definition";
 export const value: AtomicDefinition = {
   name: "value",
   kind: "atomic",
-  describe: "Plain text showing the exact value.",
+  describe:
+    "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
   eligible: (scope) => !isComposite(scope.value),
   render: ({ value }) => displayValue(value),
 };
