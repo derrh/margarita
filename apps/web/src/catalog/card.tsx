@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, Heading } from "../components/ui";
 import { childScopes, isComposite } from "../lib/json";
 import type { ContainerDefinition } from "./definition";
-import { density } from "./presets";
+import { density, secondaries } from "./presets";
 
 export const card: ContainerDefinition = {
   name: "card",
@@ -11,7 +11,7 @@ export const card: ContainerDefinition = {
   eligible: (scope, context) => isComposite(scope.value) && context.canExpand,
   children: (scope) => childScopes(scope),
   acceptsLeading: true,
-  presets: { density },
+  presets: { density, secondaries },
   render: ({ node, heading, level, presets, leading, children }) => (
     <Card data-density={presets.density}>
       <CardHeader>

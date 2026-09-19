@@ -50,6 +50,12 @@ Code enumerates candidate partitions (by each scalar property with 2..n-1 distin
 
 Done when: the incidents array in the sample can render as two groups by `severity` or `resolved`, and the coverage test still proves every path is owned exactly once.
 
+## Design pass on the catalog (first round)
+
+Status: done. An Impeccable critique scored the generated output 15/32 and found the leaf, avatar, and details CSS missing entirely (deleted by a cleanup in `38ead15`); restoring it and rendering roles was the P0. The pass also removed component tags from the reading surface, tied heading level and scale to depth, moved avatars into card headers, made nested cards tinted panels, tuned the table/grid/groups descriptions and partition menu, and added five Jev questions: label form, hero value, secondary layout, primitive list style, and sibling consistency (which reuses the first element's answers and saves N−1 calls). Critique snapshot: `.impeccable/critique/`.
+
+Still open from the critique: number formatting (step 5), a collapsed-by-default option for deep containers, link text shortening, and re-running the critique for a new score.
+
 ## 5. Semantic leaves
 
 New primitive components with strict eligibility in code and the raw value preserved in a tooltip:
@@ -61,7 +67,7 @@ New primitive components with strict eligibility in code and the raw value prese
 
 Done when: the OpenWeather sample shows formatted times and a percentage where it currently shows bare numbers.
 
-## Design pass on the catalog
+## Design pass on the catalog (next rounds)
 
 Independent of Jev. The presets above are only as good as the CSS behind them. A pass on the catalog should settle:
 

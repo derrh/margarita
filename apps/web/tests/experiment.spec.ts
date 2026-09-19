@@ -13,6 +13,7 @@ import {
 } from "../src/lib/experiment";
 import { parseResult } from "../src/lib/jev.server";
 import { parseValue } from "../src/lib/json";
+import { defaultLabel, labelCandidates } from "../src/lib/labels";
 import { type Evaluator, growTree } from "../src/lib/planner";
 import { sample } from "../src/lib/sample";
 import { consumeStream } from "../src/lib/stream";
@@ -54,8 +55,19 @@ test("demo grows parent-first through the production Workers stream", async ({
     "2026-09-18 15:42 UTC",
   ]);
   await expect(
-    canvas.locator('section[data-component="groups"][aria-label="incidents"]'),
+    canvas.locator('section[data-component="groups"][aria-label="Incidents"]'),
   ).toBeVisible();
+  await expect(
+    canvas.locator(
+      'section[data-component="grid"][aria-label="Pull requests"]',
+    ),
+  ).toBeVisible();
+  await expect(canvas.locator(".leaf-label").first()).toHaveText("Repository");
+  await expect(
+    canvas.locator('.value-list[data-list="bullets"] li'),
+  ).toHaveCount(2);
+  await expect(canvas.getByText("Item 1")).toHaveCount(0);
+  await expect(canvas.locator(".leaf-hero .leaf-value")).toHaveText("18420");
   const critical = canvas.locator(
     'section[data-component="grid"][aria-label="Critical"]',
   );
@@ -301,7 +313,7 @@ test("expansion covers every input path exactly once and obeys budgets", async (
   expect(done?.type).toBe("done");
   if (done?.type !== "done") return;
   expect(done.calls).toBe(
-    nodes.filter((node) => node.status === "ready").length,
+    nodes.filter((node) => node.status === "ready" && !node.reusedFrom).length,
   );
   expect(done.calls).toBeLessThanOrEqual(limits.calls);
   expect(Math.max(...nodes.map((node) => node.depth))).toBeLessThanOrEqual(
@@ -376,7 +388,17 @@ test("roles: the title child becomes the heading and hidden children stay in the
     ["id", "secondary"],
   ]);
   const root = nodes[0];
-  expect(root?.decision.presets).toEqual({ density: "compact" });
+  expect(root?.decision.presets).toEqual({
+    density: "compact",
+    secondaries: "footer",
+  });
+  expect(nodes.map((node) => node.label)).toEqual([
+    "Root",
+    "Object",
+    "Name",
+    "Email",
+    "ID",
+  ]);
   expect(nodes[1]?.decision.presets).toEqual({});
   if (root?.status === "ready") {
     expect(Object.keys(root.evaluation.questions)).toEqual([
@@ -390,8 +412,10 @@ test("roles: the title child becomes the heading and hidden children stay in the
       "child_3",
       "role_3",
       "preset_density",
+      "preset_secondaries",
       "preset_columns",
       "title",
+      "hero",
     ]);
     expect(root.evaluation.questions.preset_density?.instructions).toMatch(
       /^Assuming this node is a stack or grid or card:/,
@@ -535,6 +559,97 @@ test("demo picks grid columns from the child count", async ({ request }) => {
       [[1], "2"],
     ]),
   );
+});
+
+test("label candidates split keys and offer a short form only for type suffixes", () => {
+  expect(labelCandidates("hosted_invoice_url")).toEqual({
+    raw: "hosted_invoice_url",
+    sentence: "Hosted invoice URL",
+    short: "Hosted invoice",
+  });
+  expect(labelCandidates("updatedAt")).toEqual({
+    raw: "updatedAt",
+    sentence: "Updated at",
+    short: "Updated",
+  });
+  expect(labelCandidates("changedFiles")).toEqual({
+    raw: "changedFiles",
+    sentence: "Changed files",
+  });
+  expect(labelCandidates("id")).toEqual({ raw: "id", sentence: "ID" });
+  expect(labelCandidates("last4")).toEqual({
+    raw: "last4",
+    sentence: "Last 4",
+  });
+  expect(labelCandidates("Status")).toEqual({ raw: "Status" });
+  expect(defaultLabel("postal_code")).toBe("Postal code");
+});
+
+test("uniform arrays reuse the first element's answers and bind leniently", async () => {
+  const input: JsonValue = [
+    { name: "a", when: "2026-09-18T10:00:00Z", flag: true },
+    { name: "b", when: "not a date", flag: false },
+    { name: "c", when: "2026-09-19", flag: true },
+  ];
+  let calls = 0;
+  const uniform: Evaluator = (evaluation) =>
+    Effect.sync(() => {
+      calls++;
+      const answers: Record<string, Answer> = {};
+      for (const [id, question] of Object.entries(evaluation.questions)) {
+        if (question.type !== "choice") continue;
+        const keys = Object.keys(question.criteria);
+        const choice =
+          id === "component"
+            ? ["stack", "card", "value"].find((name) => keys.includes(name))
+            : id === "preset_elements"
+              ? "uniform"
+              : id.startsWith("child_") && keys.includes("datetime")
+                ? "datetime"
+                : id.startsWith("role_")
+                  ? "primary"
+                  : keys[0];
+        if (!choice) throw new Error(`no choice for ${id}`);
+        answers[id] = {
+          type: "choice",
+          choice,
+          confidence: 1,
+          probabilities: Object.fromEntries(
+            keys.map((key) => [key, key === choice ? 1 : 0]),
+          ),
+        };
+      }
+      return { answers, usage: { input_tokens: 1, output_tokens: 1 } };
+    });
+  const events = await collect(input, uniform);
+  const nodes = decidedNodes(events);
+  expect(calls).toBe(2);
+  expect(events.at(-1)).toMatchObject({ type: "done", calls: 2 });
+  const elements = nodes.filter((node) => node.parentId === "node-0");
+  expect(elements.map((node) => node.status)).toEqual([
+    "ready",
+    "ready",
+    "ready",
+  ]);
+  const [first, second, third] = elements;
+  if (
+    first?.status !== "ready" ||
+    second?.status !== "ready" ||
+    third?.status !== "ready"
+  )
+    throw new Error("expected ready elements");
+  expect(first.reusedFrom).toBeUndefined();
+  expect(second.reusedFrom).toBe(first.id);
+  expect(third.reusedFrom).toBe(first.id);
+  expect(second.durationMs).toBe(0);
+  const whenOf = (parent: string) =>
+    nodes.find(
+      (node) => node.parentId === parent && node.path.at(-1) === "when",
+    )?.decision.component;
+  expect(whenOf(first.id)).toBe("datetime");
+  expect(whenOf(second.id)).toBe("value");
+  expect(whenOf(third.id)).toBe("datetime");
+  expectExactCoverage(input, nodes);
 });
 
 test("arrays never ask a title question", async () => {

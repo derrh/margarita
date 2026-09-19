@@ -17,6 +17,8 @@ export type Evaluator = (
   evaluation: Evaluation,
 ) => Effect.Effect<EvaluationResult, EvaluationError>;
 
+type Reuse = { from: string; result: EvaluationResult };
+
 export async function* growTree({
   input,
   evaluate,
@@ -56,6 +58,7 @@ export async function* growTree({
     ancestors: TreeNode[],
     budget: number,
     role: Role,
+    reuse: Reuse | undefined,
   ): AsyncGenerator<StreamEvent> {
     signal.throwIfAborted();
     const plan = planNode({
@@ -64,21 +67,29 @@ export async function* growTree({
       context,
       ancestors,
       tree,
-      budget,
+      budget: Math.min(budget, limits.calls - calls),
       role,
     });
     const decision = Effect.gen(function* () {
       const requestStarted = Date.now();
-      const result = yield* evaluate(plan.evaluation);
-      const binding = yield* bindDecision(plan, result);
-      return { result, binding, durationMs: Date.now() - requestStarted };
+      const result = reuse ? reuse.result : yield* evaluate(plan.evaluation);
+      const binding = yield* bindDecision(
+        plan,
+        result,
+        reuse ? "lenient" : "strict",
+      );
+      return {
+        result,
+        binding,
+        durationMs: reuse ? 0 : Date.now() - requestStarted,
+      };
     });
     const outcome = await Effect.runPromise(Effect.either(decision), {
       signal,
     });
     signal.throwIfAborted();
     if (Either.isLeft(outcome)) throw outcome.left;
-    calls++;
+    if (!reuse) calls++;
     const { result, binding, durationMs } = outcome.right;
     const node: TreeNode = {
       ...context,
@@ -87,6 +98,7 @@ export async function* growTree({
       decision: binding.decision,
       evaluation: plan.evaluation,
       result,
+      ...(reuse ? { reusedFrom: reuse.from } : {}),
     };
     tree[position] = node;
     yield { type: "node", node };
@@ -121,8 +133,12 @@ export async function* growTree({
         yield { type: "node", node: registered.pending };
       }
     }
-    const childBudget = Math.floor((budget - 1) / Math.max(pending.length, 1));
-    for (const child of pending)
+    const uniform = binding.decision.presets.elements === "uniform";
+    const childBudget = Math.floor(
+      (budget - 1) / Math.max(uniform ? 1 : pending.length, 1),
+    );
+    let first: Reuse | undefined;
+    for (const child of pending) {
       yield* visit(
         child.scope,
         child.context,
@@ -130,12 +146,17 @@ export async function* growTree({
         [...ancestors, node],
         childBudget,
         "primary",
+        uniform ? first : undefined,
       );
+      const decided = tree[child.position];
+      if (uniform && !first && decided?.status === "ready")
+        first = { from: decided.id, result: decided.result };
+    }
   }
 
   const root: Scope = { path: [], label: "Root", value: input };
   const { context, position, pending } = register(root, null, 0);
   yield { type: "node", node: pending };
-  yield* visit(root, context, position, [], limits.calls, "primary");
+  yield* visit(root, context, position, [], limits.calls, "primary", undefined);
   yield { type: "done", durationMs: Date.now() - started, calls, limited };
 }

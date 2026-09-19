@@ -43,6 +43,7 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
                   node.decision.role !== "primary" && (
                     <em>{node.decision.role}</em>
                   )}
+                {node.status === "ready" && node.reusedFrom && <em>reused</em>}
               </button>
             ))
           )}
@@ -89,6 +90,24 @@ export function DecisionInspector({ nodes }: { nodes: readonly TreeNode[] }) {
                       <dt>Component</dt>
                       <dd>{selected.decision.component}</dd>
                     </div>
+                    {selected.reusedFrom && (
+                      <div>
+                        <dt>Answers</dt>
+                        <dd>
+                          Reused from{" "}
+                          <button
+                            type="button"
+                            className="link-button"
+                            onClick={() =>
+                              setSelectedId(selected.reusedFrom ?? null)
+                            }
+                          >
+                            {selected.reusedFrom}
+                          </button>
+                          ; no Jev call for this node
+                        </dd>
+                      </div>
+                    )}
                     {Object.keys(selected.decision.presets).length > 0 && (
                       <div>
                         <dt>Presets</dt>

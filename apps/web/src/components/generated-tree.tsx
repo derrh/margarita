@@ -159,7 +159,9 @@ function LeafField({
       data-component={definition.name}
       data-role={node.decision.role}
     >
-      <dt className="leaf-label">{node.label}</dt>
+      <dt className="leaf-label" title={String(node.path.at(-1) ?? "")}>
+        {node.label}
+      </dt>
       <dd className="leaf-value">
         {definition.render({
           node,
@@ -202,6 +204,75 @@ function Leaves({
   );
 }
 
+function ValueList({
+  nodes,
+  style,
+  input,
+}: {
+  nodes: DecidedNode[];
+  style: string;
+  input: JsonValue;
+}) {
+  const Tag = style === "numbered" ? "ol" : "ul";
+  return (
+    <Tag className="value-list" data-list={style}>
+      {nodes.map((node) => {
+        const value = resolveScope(input, node.path, node.members);
+        if (value === undefined) return null;
+        return (
+          <li
+            key={node.id}
+            data-testid="leaf-field"
+            data-node-id={node.id}
+            data-component={node.decision.component}
+            data-role={node.decision.role}
+          >
+            {definitionOf(node.decision.component).render({
+              node,
+              value,
+              heading: node.label,
+              level: 6,
+              presets: node.decision.presets,
+              leading: null,
+              children: null,
+            })}
+          </li>
+        );
+      })}
+    </Tag>
+  );
+}
+
+function Secondaries({
+  nodes,
+  layout,
+  input,
+}: {
+  nodes: DecidedNode[];
+  layout: string;
+  input: JsonValue;
+}) {
+  if (layout === "collapsed") {
+    return (
+      <details className="leaf-more">
+        <summary>
+          {nodes.length} more {nodes.length === 1 ? "property" : "properties"}
+        </summary>
+        <Leaves nodes={nodes} className="leaf-list leaf-rows" input={input} />
+      </details>
+    );
+  }
+  return (
+    <Leaves
+      nodes={nodes}
+      className={
+        layout === "rows" ? "leaf-list leaf-rows" : "leaf-list leaf-meta"
+      }
+      input={input}
+    />
+  );
+}
+
 function Children({
   parent,
   siblings,
@@ -217,9 +288,15 @@ function Children({
       </p>
     );
   }
+  const presets =
+    parent && parent.status !== "pending" ? parent.decision.presets : {};
   const isAtomic = (child: TreeNode): child is DecidedNode =>
     child.status !== "pending" &&
     definitionOf(child.decision.component).kind === "atomic";
+  const heroes = siblings.filter(
+    (child): child is DecidedNode =>
+      isAtomic(child) && roleOf(child) === "hero",
+  );
   const primaries = siblings.filter((child) => roleOf(child) === "primary");
   const leaves = primaries.filter(isAtomic);
   const composites = primaries.filter((child) => !isAtomic(child));
@@ -228,15 +305,26 @@ function Children({
       isAtomic(child) && roleOf(child) === "secondary",
   );
   const hidden = siblings.filter((child) => roleOf(child) === "hidden").length;
+  const listStyle = presets.list;
   return (
     <>
-      {leaves.length > 0 && (
-        <Leaves nodes={leaves} className="leaf-list" input={tree.input} />
-      )}
-      {secondaries.length > 0 && (
+      {heroes.length > 0 && (
         <Leaves
+          nodes={heroes}
+          className="leaf-list leaf-hero"
+          input={tree.input}
+        />
+      )}
+      {leaves.length > 0 &&
+        (listStyle ? (
+          <ValueList nodes={leaves} style={listStyle} input={tree.input} />
+        ) : (
+          <Leaves nodes={leaves} className="leaf-list" input={tree.input} />
+        ))}
+      {secondaries.length > 0 && (
+        <Secondaries
           nodes={secondaries}
-          className="leaf-list leaf-meta"
+          layout={presets.secondaries ?? "footer"}
           input={tree.input}
         />
       )}

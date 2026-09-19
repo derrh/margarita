@@ -57,6 +57,24 @@ function rolePreferences(state: unknown, id: string): string[] {
   return ["primary"];
 }
 
+const heroKeys = /(amount|total|value|count|requests|price|score|revenue)/i;
+
+function heroPreferences(state: unknown, keys: string[]): string[] {
+  const ranked = keys
+    .filter((key) => key !== "none")
+    .filter((key) => {
+      const [name, value] = childAt(state, Number(key.slice("child_".length)));
+      return typeof value === "number" && heroKeys.test(name);
+    });
+  return [...ranked, "none"];
+}
+
+function labelPreferences(keys: string[]): string[] {
+  return keys.includes("short")
+    ? ["short", "sentence", "raw"]
+    : ["sentence", "raw"];
+}
+
 function presetPreferences(state: unknown, id: string): string[] {
   const node = isObject(state) && isObject(state.node) ? state.node : {};
   const ancestors =
@@ -71,6 +89,9 @@ function presetPreferences(state: unknown, id: string): string[] {
     return nested ? ["compact", "comfortable"] : ["comfortable", "compact"];
   }
   if (id === "preset_groupBy") return ["by_0"];
+  if (id === "preset_secondaries") return ["footer"];
+  if (id === "preset_list") return ["chips", "bullets"];
+  if (id === "preset_elements") return ["uniform"];
   if (id === "preset_columns") {
     const count = children.length;
     return count <= 1 ? ["1", "2"] : count >= 5 ? ["3", "2"] : ["2", "3"];
@@ -101,11 +122,15 @@ function demoAnswers(evaluation: Evaluation) {
         ? componentPreferences(evaluation.state)
         : id === "title"
           ? titlePreferences(evaluation.state, keys)
-          : id.startsWith("role_")
-            ? rolePreferences(evaluation.state, id)
-            : id.startsWith("preset_")
-              ? presetPreferences(evaluation.state, id)
-              : childPreferences(evaluation.state, id);
+          : id === "hero"
+            ? heroPreferences(evaluation.state, keys)
+            : id.startsWith("label_")
+              ? labelPreferences(keys)
+              : id.startsWith("role_")
+                ? rolePreferences(evaluation.state, id)
+                : id.startsWith("preset_")
+                  ? presetPreferences(evaluation.state, id)
+                  : childPreferences(evaluation.state, id);
     const choice = pick(preferences, keys);
     answers[id] = {
       type: "choice",

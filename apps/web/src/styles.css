@@ -500,12 +500,6 @@ button:hover:not(:disabled) {
 .leaf-value .badge {
   vertical-align: baseline;
 }
-.leaf-field[data-role="secondary"] {
-  font-size: 12px;
-}
-.leaf-field[data-role="secondary"] .leaf-value {
-  color: var(--muted);
-}
 .leaf-meta {
   flex-direction: row;
   flex-wrap: wrap;
@@ -524,6 +518,92 @@ button:hover:not(:disabled) {
 }
 .leaf-meta .leaf-label::after {
   content: ":";
+}
+.leaf-rows .leaf-field {
+  font-size: 12px;
+}
+.leaf-rows .leaf-value {
+  color: var(--muted);
+}
+.leaf-more {
+  font-size: 12px;
+}
+.leaf-more > summary {
+  color: var(--muted);
+  font-size: 11.5px;
+  padding: 2px 0;
+  list-style-position: inside;
+}
+.leaf-more > .leaf-list {
+  margin-top: 8px;
+}
+.leaf-hero .leaf-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.leaf-hero .leaf-label {
+  order: 2;
+}
+.leaf-hero .leaf-value {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #1d241f;
+}
+.leaf-hero .leaf-value .badge {
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.leaf-field[data-role="secondary"] {
+  font-size: 12px;
+}
+.leaf-field[data-role="secondary"] .leaf-value {
+  color: var(--muted);
+}
+.value-list {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1f2c24;
+}
+.value-list[data-list="plain"] {
+  padding-left: 0;
+  list-style: none;
+}
+.value-list[data-list="chips"] {
+  padding-left: 0;
+  list-style: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.value-list li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.value-list[data-list="chips"] li {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  background: #fff;
+  color: var(--muted);
+}
+.value-list[data-list="chips"] li .badge {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.value-list li::marker {
+  color: #98a49b;
 }
 .hidden-note {
   margin: 0;
@@ -821,6 +901,21 @@ button:hover:not(:disabled) {
 .inspector nav button.selected {
   background: #edf4ee;
   color: var(--accent);
+}
+.link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.inspector nav button em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 9px;
+  color: var(--muted);
 }
 .decision-detail {
   padding: 20px;

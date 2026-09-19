@@ -25,7 +25,8 @@
         "expanded": true,
         "role": "primary",
         "presets": {
-          "density": "compact"
+          "density": "compact",
+          "secondaries": "collapsed"
         }
       },
       "evaluation": {
@@ -144,7 +145,7 @@
           },
           "role_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"title\" (string: \"Checkout\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"title\" (string: \"Checkout\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -161,11 +162,20 @@
           },
           "role_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"open\" (boolean: \"true\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"open\" (boolean: \"true\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
               "hidden": "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector."
+            }
+          },
+          "label_2": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, how should the label for property \"updatedAt\" read? Labels are presentation, not data: the original key stays in the tooltip and inspector, so choose for a human reader. This answer is ignored for leaf components.",
+            "criteria": {
+              "raw": "\"updatedAt\". The property name exactly as written in the data.",
+              "sentence": "\"Updated at\". The property name split into words and sentence-cased.",
+              "short": "\"Updated\". The sentence-cased name without its type suffix (at, url, id, date…). Shorter, but drops a hint about the value."
             }
           },
           "child_2": {
@@ -179,7 +189,7 @@
           },
           "role_2": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"updatedAt\" (string: \"2026-09-18T10:00:00Z\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"updatedAt\" (string: \"2026-09-18T10:00:00Z\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -197,7 +207,7 @@
           },
           "role_3": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"url\" (string: \"https://example.com/checkout\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"url\" (string: \"https://example.com/checkout\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -210,6 +220,15 @@
             "criteria": {
               "comfortable": "Standard spacing. Good for top-level sections and a few values.",
               "compact": "Tighter spacing and smaller type. Good for nested items, dense data, and grid cells."
+            }
+          },
+          "preset_secondaries": {
+            "type": "choice",
+            "instructions": "Assuming this node is a stack or grid or card: How should the children marked secondary be arranged? They are supporting detail such as identifiers and timestamps. This answer is ignored for other components.",
+            "criteria": {
+              "footer": "One muted line under the primary values, separated by spacing. Good for a few short identifiers and dates.",
+              "rows": "Ordinary rows after the primary values, in muted type. Good when secondary values are long or there are many.",
+              "collapsed": "Folded behind a small “N more” toggle. Good when a reader rarely needs them."
             }
           },
           "preset_columns": {
@@ -229,6 +248,16 @@
               "child_0": "Use the value of \"title\": \"Checkout\".",
               "child_2": "Use the value of \"updatedAt\": \"2026-09-18T10:00:00Z\".",
               "child_3": "Use the value of \"url\": \"https://example.com/checkout\"."
+            }
+          },
+          "hero": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, is there one value a reader is here for, such as an amount, a count, or a status? It is shown first and large. Choose none unless one value clearly dominates. This answer is ignored for leaf components and never applies to the title.",
+            "criteria": {
+              "none": "No single value dominates.",
+              "child_0": "\"title\": \"Checkout\".",
+              "child_2": "\"updatedAt\": \"2026-09-18T10:00:00Z\".",
+              "child_3": "\"url\": \"https://example.com/checkout\"."
             }
           }
         }
@@ -284,6 +313,16 @@
               "hidden": 1
             }
           },
+          "label_2": {
+            "type": "choice",
+            "choice": "short",
+            "confidence": 1,
+            "probabilities": {
+              "raw": 0,
+              "sentence": 0,
+              "short": 1
+            }
+          },
           "child_2": {
             "type": "choice",
             "choice": "datetime",
@@ -333,6 +372,16 @@
               "compact": 1
             }
           },
+          "preset_secondaries": {
+            "type": "choice",
+            "choice": "collapsed",
+            "confidence": 1,
+            "probabilities": {
+              "footer": 0,
+              "rows": 0,
+              "collapsed": 1
+            }
+          },
           "preset_columns": {
             "type": "choice",
             "choice": "3",
@@ -344,6 +393,17 @@
             }
           },
           "title": {
+            "type": "choice",
+            "choice": "child_3",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_2": 0,
+              "child_3": 1
+            }
+          },
+          "hero": {
             "type": "choice",
             "choice": "child_3",
             "confidence": 1,
@@ -368,7 +428,7 @@
       "id": "node-1",
       "parentId": "node-0",
       "depth": 1,
-      "label": "title",
+      "label": "Title",
       "path": ["title"],
       "status": "derived",
       "decision": {
@@ -386,7 +446,7 @@
       "id": "node-2",
       "parentId": "node-0",
       "depth": 1,
-      "label": "open",
+      "label": "Open",
       "path": ["open"],
       "status": "derived",
       "decision": {
@@ -404,7 +464,7 @@
       "id": "node-3",
       "parentId": "node-0",
       "depth": 1,
-      "label": "updatedAt",
+      "label": "Updated",
       "path": ["updatedAt"],
       "status": "derived",
       "decision": {
@@ -422,7 +482,7 @@
       "id": "node-4",
       "parentId": "node-0",
       "depth": 1,
-      "label": "url",
+      "label": "URL",
       "path": ["url"],
       "status": "derived",
       "decision": {
@@ -440,7 +500,7 @@
       "id": "node-5",
       "parentId": "node-0",
       "depth": 1,
-      "label": "rows",
+      "label": "Rows",
       "path": ["rows"],
       "status": "pending"
     }
@@ -451,7 +511,7 @@
       "id": "node-6",
       "parentId": "node-0",
       "depth": 1,
-      "label": "nested",
+      "label": "Nested",
       "path": ["nested"],
       "status": "pending"
     }
@@ -462,7 +522,7 @@
       "id": "node-5",
       "parentId": "node-0",
       "depth": 1,
-      "label": "rows",
+      "label": "Rows",
       "path": ["rows"],
       "status": "ready",
       "durationMs": 0,
@@ -471,7 +531,8 @@
         "expanded": true,
         "role": "primary",
         "presets": {
-          "density": "compact"
+          "density": "compact",
+          "elements": "independent"
         }
       },
       "evaluation": {
@@ -501,7 +562,7 @@
             "id": "node-5",
             "parentId": "node-0",
             "depth": 1,
-            "label": "rows",
+            "label": "Rows",
             "path": ["rows"],
             "remainingCalls": 23,
             "kind": "array of 2"
@@ -548,42 +609,42 @@
             {
               "id": "node-1",
               "parentId": "node-0",
-              "label": "title",
+              "label": "Title",
               "path": ["title"],
               "component": "badge"
             },
             {
               "id": "node-2",
               "parentId": "node-0",
-              "label": "open",
+              "label": "Open",
               "path": ["open"],
               "component": "badge"
             },
             {
               "id": "node-3",
               "parentId": "node-0",
-              "label": "updatedAt",
+              "label": "Updated",
               "path": ["updatedAt"],
               "component": "datetime"
             },
             {
               "id": "node-4",
               "parentId": "node-0",
-              "label": "url",
+              "label": "URL",
               "path": ["url"],
               "component": "link"
             },
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "pending"
             },
             {
               "id": "node-6",
               "parentId": "node-0",
-              "label": "nested",
+              "label": "Nested",
               "path": ["nested"],
               "component": "pending"
             }
@@ -607,6 +668,14 @@
             "criteria": {
               "comfortable": "Standard spacing. Good for top-level sections and a few values.",
               "compact": "Tighter spacing and smaller type. Good for nested items, dense data, and grid cells."
+            }
+          },
+          "preset_elements": {
+            "type": "choice",
+            "instructions": "Assuming this node is a stack or grid: Every element of this array has the same properties. Should they share one presentation, or should each element decide for itself? This answer is ignored for other components.",
+            "criteria": {
+              "uniform": "Decide once for the first element and apply the same component, roles, and presentation to every element. Consistent and faster.",
+              "independent": "Ask about each element separately. Use when elements differ in importance or kind despite sharing properties."
             }
           },
           "preset_columns": {
@@ -641,6 +710,15 @@
             "probabilities": {
               "comfortable": 0,
               "compact": 1
+            }
+          },
+          "preset_elements": {
+            "type": "choice",
+            "choice": "independent",
+            "confidence": 1,
+            "probabilities": {
+              "uniform": 0,
+              "independent": 1
             }
           },
           "preset_columns": {
@@ -698,7 +776,8 @@
         "expanded": true,
         "role": "primary",
         "presets": {
-          "density": "compact"
+          "density": "compact",
+          "secondaries": "collapsed"
         }
       },
       "evaluation": {
@@ -760,7 +839,7 @@
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "stack"
             }
@@ -776,42 +855,42 @@
             {
               "id": "node-1",
               "parentId": "node-0",
-              "label": "title",
+              "label": "Title",
               "path": ["title"],
               "component": "badge"
             },
             {
               "id": "node-2",
               "parentId": "node-0",
-              "label": "open",
+              "label": "Open",
               "path": ["open"],
               "component": "badge"
             },
             {
               "id": "node-3",
               "parentId": "node-0",
-              "label": "updatedAt",
+              "label": "Updated",
               "path": ["updatedAt"],
               "component": "datetime"
             },
             {
               "id": "node-4",
               "parentId": "node-0",
-              "label": "url",
+              "label": "URL",
               "path": ["url"],
               "component": "link"
             },
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "stack"
             },
             {
               "id": "node-6",
               "parentId": "node-0",
-              "label": "nested",
+              "label": "Nested",
               "path": ["nested"],
               "component": "pending"
             },
@@ -852,7 +931,7 @@
           },
           "role_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"1\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"1\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -869,7 +948,7 @@
           },
           "role_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"issue\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"issue\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -882,6 +961,15 @@
             "criteria": {
               "comfortable": "Standard spacing. Good for top-level sections and a few values.",
               "compact": "Tighter spacing and smaller type. Good for nested items, dense data, and grid cells."
+            }
+          },
+          "preset_secondaries": {
+            "type": "choice",
+            "instructions": "Assuming this node is a stack or grid or card: How should the children marked secondary be arranged? They are supporting detail such as identifiers and timestamps. This answer is ignored for other components.",
+            "criteria": {
+              "footer": "One muted line under the primary values, separated by spacing. Good for a few short identifiers and dates.",
+              "rows": "Ordinary rows after the primary values, in muted type. Good when secondary values are long or there are many.",
+              "collapsed": "Folded behind a small “N more” toggle. Good when a reader rarely needs them."
             }
           },
           "preset_columns": {
@@ -900,6 +988,15 @@
               "none": "Keep \"id 1\" as the heading.",
               "child_0": "Use the value of \"id\": \"1\".",
               "child_1": "Use the value of \"kind\": \"issue\"."
+            }
+          },
+          "hero": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, is there one value a reader is here for, such as an amount, a count, or a status? It is shown first and large. Choose none unless one value clearly dominates. This answer is ignored for leaf components and never applies to the title.",
+            "criteria": {
+              "none": "No single value dominates.",
+              "child_0": "\"id\": \"1\".",
+              "child_1": "\"kind\": \"issue\"."
             }
           }
         }
@@ -964,6 +1061,16 @@
               "compact": 1
             }
           },
+          "preset_secondaries": {
+            "type": "choice",
+            "choice": "collapsed",
+            "confidence": 1,
+            "probabilities": {
+              "footer": 0,
+              "rows": 0,
+              "collapsed": 1
+            }
+          },
           "preset_columns": {
             "type": "choice",
             "choice": "3",
@@ -975,6 +1082,16 @@
             }
           },
           "title": {
+            "type": "choice",
+            "choice": "child_1",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_1": 1
+            }
+          },
+          "hero": {
             "type": "choice",
             "choice": "child_1",
             "confidence": 1,
@@ -998,7 +1115,7 @@
       "id": "node-9",
       "parentId": "node-7",
       "depth": 3,
-      "label": "id",
+      "label": "ID",
       "path": ["rows", 0, "id"],
       "status": "derived",
       "decision": {
@@ -1016,7 +1133,7 @@
       "id": "node-10",
       "parentId": "node-7",
       "depth": 3,
-      "label": "kind",
+      "label": "Kind",
       "path": ["rows", 0, "kind"],
       "status": "derived",
       "decision": {
@@ -1043,7 +1160,8 @@
         "expanded": true,
         "role": "primary",
         "presets": {
-          "density": "compact"
+          "density": "compact",
+          "secondaries": "collapsed"
         }
       },
       "evaluation": {
@@ -1105,7 +1223,7 @@
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "stack"
             }
@@ -1121,42 +1239,42 @@
             {
               "id": "node-1",
               "parentId": "node-0",
-              "label": "title",
+              "label": "Title",
               "path": ["title"],
               "component": "badge"
             },
             {
               "id": "node-2",
               "parentId": "node-0",
-              "label": "open",
+              "label": "Open",
               "path": ["open"],
               "component": "badge"
             },
             {
               "id": "node-3",
               "parentId": "node-0",
-              "label": "updatedAt",
+              "label": "Updated",
               "path": ["updatedAt"],
               "component": "datetime"
             },
             {
               "id": "node-4",
               "parentId": "node-0",
-              "label": "url",
+              "label": "URL",
               "path": ["url"],
               "component": "link"
             },
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "stack"
             },
             {
               "id": "node-6",
               "parentId": "node-0",
-              "label": "nested",
+              "label": "Nested",
               "path": ["nested"],
               "component": "pending"
             },
@@ -1177,14 +1295,14 @@
             {
               "id": "node-9",
               "parentId": "node-7",
-              "label": "id",
+              "label": "ID",
               "path": ["rows", 0, "id"],
               "component": "badge"
             },
             {
               "id": "node-10",
               "parentId": "node-7",
-              "label": "kind",
+              "label": "Kind",
               "path": ["rows", 0, "kind"],
               "component": "badge"
             }
@@ -1211,7 +1329,7 @@
           },
           "role_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"2\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"id\" (number: \"2\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -1228,7 +1346,7 @@
           },
           "role_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"meeting\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"kind\" (string: \"meeting\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -1241,6 +1359,15 @@
             "criteria": {
               "comfortable": "Standard spacing. Good for top-level sections and a few values.",
               "compact": "Tighter spacing and smaller type. Good for nested items, dense data, and grid cells."
+            }
+          },
+          "preset_secondaries": {
+            "type": "choice",
+            "instructions": "Assuming this node is a stack or grid or card: How should the children marked secondary be arranged? They are supporting detail such as identifiers and timestamps. This answer is ignored for other components.",
+            "criteria": {
+              "footer": "One muted line under the primary values, separated by spacing. Good for a few short identifiers and dates.",
+              "rows": "Ordinary rows after the primary values, in muted type. Good when secondary values are long or there are many.",
+              "collapsed": "Folded behind a small “N more” toggle. Good when a reader rarely needs them."
             }
           },
           "preset_columns": {
@@ -1259,6 +1386,15 @@
               "none": "Keep \"id 2\" as the heading.",
               "child_0": "Use the value of \"id\": \"2\".",
               "child_1": "Use the value of \"kind\": \"meeting\"."
+            }
+          },
+          "hero": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, is there one value a reader is here for, such as an amount, a count, or a status? It is shown first and large. Choose none unless one value clearly dominates. This answer is ignored for leaf components and never applies to the title.",
+            "criteria": {
+              "none": "No single value dominates.",
+              "child_0": "\"id\": \"2\".",
+              "child_1": "\"kind\": \"meeting\"."
             }
           }
         }
@@ -1323,6 +1459,16 @@
               "compact": 1
             }
           },
+          "preset_secondaries": {
+            "type": "choice",
+            "choice": "collapsed",
+            "confidence": 1,
+            "probabilities": {
+              "footer": 0,
+              "rows": 0,
+              "collapsed": 1
+            }
+          },
           "preset_columns": {
             "type": "choice",
             "choice": "3",
@@ -1334,6 +1480,16 @@
             }
           },
           "title": {
+            "type": "choice",
+            "choice": "child_1",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 0,
+              "child_1": 1
+            }
+          },
+          "hero": {
             "type": "choice",
             "choice": "child_1",
             "confidence": 1,
@@ -1357,7 +1513,7 @@
       "id": "node-11",
       "parentId": "node-8",
       "depth": 3,
-      "label": "id",
+      "label": "ID",
       "path": ["rows", 1, "id"],
       "status": "derived",
       "decision": {
@@ -1375,7 +1531,7 @@
       "id": "node-12",
       "parentId": "node-8",
       "depth": 3,
-      "label": "kind",
+      "label": "Kind",
       "path": ["rows", 1, "kind"],
       "status": "derived",
       "decision": {
@@ -1393,7 +1549,7 @@
       "id": "node-6",
       "parentId": "node-0",
       "depth": 1,
-      "label": "nested",
+      "label": "Nested",
       "path": ["nested"],
       "status": "ready",
       "durationMs": 0,
@@ -1402,7 +1558,8 @@
         "expanded": true,
         "role": "primary",
         "presets": {
-          "density": "compact"
+          "density": "compact",
+          "secondaries": "collapsed"
         }
       },
       "evaluation": {
@@ -1432,7 +1589,7 @@
             "id": "node-6",
             "parentId": "node-0",
             "depth": 1,
-            "label": "nested",
+            "label": "Nested",
             "path": ["nested"],
             "remainingCalls": 23,
             "kind": "object with 2 properties"
@@ -1473,42 +1630,42 @@
             {
               "id": "node-1",
               "parentId": "node-0",
-              "label": "title",
+              "label": "Title",
               "path": ["title"],
               "component": "badge"
             },
             {
               "id": "node-2",
               "parentId": "node-0",
-              "label": "open",
+              "label": "Open",
               "path": ["open"],
               "component": "badge"
             },
             {
               "id": "node-3",
               "parentId": "node-0",
-              "label": "updatedAt",
+              "label": "Updated",
               "path": ["updatedAt"],
               "component": "datetime"
             },
             {
               "id": "node-4",
               "parentId": "node-0",
-              "label": "url",
+              "label": "URL",
               "path": ["url"],
               "component": "link"
             },
             {
               "id": "node-5",
               "parentId": "node-0",
-              "label": "rows",
+              "label": "Rows",
               "path": ["rows"],
               "component": "stack"
             },
             {
               "id": "node-6",
               "parentId": "node-0",
-              "label": "nested",
+              "label": "Nested",
               "path": ["nested"],
               "component": "pending"
             },
@@ -1529,28 +1686,28 @@
             {
               "id": "node-9",
               "parentId": "node-7",
-              "label": "id",
+              "label": "ID",
               "path": ["rows", 0, "id"],
               "component": "badge"
             },
             {
               "id": "node-10",
               "parentId": "node-7",
-              "label": "kind",
+              "label": "Kind",
               "path": ["rows", 0, "kind"],
               "component": "badge"
             },
             {
               "id": "node-11",
               "parentId": "node-8",
-              "label": "id",
+              "label": "ID",
               "path": ["rows", 1, "id"],
               "component": "badge"
             },
             {
               "id": "node-12",
               "parentId": "node-8",
-              "label": "kind",
+              "label": "Kind",
               "path": ["rows", 1, "kind"],
               "component": "badge"
             }
@@ -1577,7 +1734,7 @@
           },
           "role_0": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"count\" (number: \"2\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"count\" (number: \"2\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -1586,7 +1743,7 @@
           },
           "role_1": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, how important is its child \"tags\" (array of 0: \"[]\") to a reader? This answer is ignored for leaf components and for the child chosen as the title.",
+            "instructions": "Assuming this node is a container, how important is its child \"tags\" (array of 0: \"[]\") to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.",
             "criteria": {
               "primary": "Show at full weight. A reader needs this to understand the item.",
               "secondary": "Show muted and smaller. Supporting detail such as identifiers, timestamps, or metadata.",
@@ -1601,6 +1758,15 @@
               "compact": "Tighter spacing and smaller type. Good for nested items, dense data, and grid cells."
             }
           },
+          "preset_secondaries": {
+            "type": "choice",
+            "instructions": "Assuming this node is a stack or grid or card: How should the children marked secondary be arranged? They are supporting detail such as identifiers and timestamps. This answer is ignored for other components.",
+            "criteria": {
+              "footer": "One muted line under the primary values, separated by spacing. Good for a few short identifiers and dates.",
+              "rows": "Ordinary rows after the primary values, in muted type. Good when secondary values are long or there are many.",
+              "collapsed": "Folded behind a small “N more” toggle. Good when a reader rarely needs them."
+            }
+          },
           "preset_columns": {
             "type": "choice",
             "instructions": "Assuming this node is a grid: How many columns should the grid use? Match the number and weight of the children: one column for a few large or text-heavy children, three for many small comparable ones. This answer is ignored for other components.",
@@ -1612,10 +1778,18 @@
           },
           "title": {
             "type": "choice",
-            "instructions": "Assuming this node is a container, which child's value should replace \"nested\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
+            "instructions": "Assuming this node is a container, which child's value should replace \"Nested\" as its heading? Choose a name or title that identifies this item. The chosen child is shown only as the heading. This answer is ignored for leaf components.",
             "criteria": {
-              "none": "Keep \"nested\" as the heading.",
+              "none": "Keep \"Nested\" as the heading.",
               "child_0": "Use the value of \"count\": \"2\"."
+            }
+          },
+          "hero": {
+            "type": "choice",
+            "instructions": "Assuming this node is a container, is there one value a reader is here for, such as an amount, a count, or a status? It is shown first and large. Choose none unless one value clearly dominates. This answer is ignored for leaf components and never applies to the title.",
+            "criteria": {
+              "none": "No single value dominates.",
+              "child_0": "\"count\": \"2\"."
             }
           }
         }
@@ -1671,6 +1845,16 @@
               "compact": 1
             }
           },
+          "preset_secondaries": {
+            "type": "choice",
+            "choice": "collapsed",
+            "confidence": 1,
+            "probabilities": {
+              "footer": 0,
+              "rows": 0,
+              "collapsed": 1
+            }
+          },
           "preset_columns": {
             "type": "choice",
             "choice": "3",
@@ -1682,6 +1866,15 @@
             }
           },
           "title": {
+            "type": "choice",
+            "choice": "child_0",
+            "confidence": 1,
+            "probabilities": {
+              "none": 0,
+              "child_0": 1
+            }
+          },
+          "hero": {
             "type": "choice",
             "choice": "child_0",
             "confidence": 1,
@@ -1704,7 +1897,7 @@
       "id": "node-13",
       "parentId": "node-6",
       "depth": 2,
-      "label": "count",
+      "label": "Count",
       "path": ["nested", "count"],
       "status": "derived",
       "decision": {
@@ -1722,7 +1915,7 @@
       "id": "node-14",
       "parentId": "node-6",
       "depth": 2,
-      "label": "tags",
+      "label": "Tags",
       "path": ["nested", "tags"],
       "status": "derived",
       "decision": {

@@ -53,6 +53,7 @@ export const NodeContextSchema = Schema.Struct({
 export type NodeContext = typeof NodeContextSchema.Type;
 export const RoleSchema = Schema.Literal(
   "title",
+  "hero",
   "primary",
   "secondary",
   "hidden",
@@ -104,6 +105,7 @@ export const ReadyNodeSchema = Schema.Struct({
   evaluation: EvaluationSchema,
   result: EvaluationResultSchema,
   durationMs: Schema.Number,
+  reusedFrom: Schema.optional(Schema.String),
 });
 export type ReadyNode = typeof ReadyNodeSchema.Type;
 export const DerivedNodeSchema = Schema.Struct({

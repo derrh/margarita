@@ -16,6 +16,7 @@ import {
   type TreeNode,
 } from "./experiment";
 import { childScopes, displayValue, isComposite, type Scope } from "./json";
+import { defaultLabel, type LabelForm, labelCandidates } from "./labels";
 
 const isComponent = Schema.is(ComponentSchema);
 const isRole = Schema.is(RoleSchema);
@@ -28,12 +29,29 @@ const roleDescriptions = {
     "Omit from view. Internal, redundant, or noise such as type discriminators. It stays available in the inspector.",
 };
 
+const labelDescriptions: Record<LabelForm, string> = {
+  raw: "The property name exactly as written in the data.",
+  sentence: "The property name split into words and sentence-cased.",
+  short:
+    "The sentence-cased name without its type suffix (at, url, id, date…). Shorter, but drops a hint about the value.",
+};
+
 function titleCandidate(value: JsonValue): boolean {
   return (
     typeof value === "number" ||
     (typeof value === "string" &&
       value.trim().length > 0 &&
       value.length <= 80 &&
+      !value.includes("\n"))
+  );
+}
+
+function heroCandidate(value: JsonValue): boolean {
+  return (
+    typeof value === "number" ||
+    (typeof value === "string" &&
+      value.trim().length > 0 &&
+      value.length <= 32 &&
       !value.includes("\n"))
   );
 }
@@ -49,13 +67,6 @@ function kindOf(value: JsonValue): string {
 function preview(value: JsonValue): string {
   const text = displayValue(value);
   return text.length > 80 ? `${text.slice(0, 77)}…` : text;
-}
-
-function chosen(result: EvaluationResult, id: string): string {
-  const answer = result.answers[id];
-  if (answer?.type !== "choice")
-    throw new Error("Jev returned an incomplete decision. Try again.");
-  return answer.choice;
 }
 
 function summarize(node: TreeNode) {
@@ -78,6 +89,12 @@ function describe(names: ComponentName[]): Record<string, string> {
     names.map((name) => [name, definitionOf(name).describe]),
   );
 }
+
+type ChildPlan = {
+  index: number;
+  options: ComponentName[] | null;
+  labels: Partial<Record<LabelForm, string>>;
+};
 
 export function planNode({
   input,
@@ -126,17 +143,37 @@ export function planNode({
       criteria: components,
     },
   };
-  const childOptions = new Map<
-    string,
-    { index: number; options: ComponentName[] }
-  >();
+  const childPlans = new Map<string, ChildPlan>();
   const titleOptions: Record<string, string> = {};
+  const heroOptions: Record<string, string> = {};
+  const isObjectScope = !Array.isArray(scope.value);
   if (canExpand)
     for (const [index, child] of children.entries()) {
-      if (isComposite(child.value)) continue;
+      const key = child.path.at(-1);
+      const labels =
+        isObjectScope && typeof key === "string"
+          ? labelCandidates(key)
+          : { raw: child.label };
       const summary = `${JSON.stringify(child.label)} (${kindOf(child.value)}: ${JSON.stringify(preview(child.value))})`;
+      if (labels.short)
+        questions[`label_${index}`] = {
+          type: "choice",
+          instructions: `Assuming this node is a container, how should the label for property ${JSON.stringify(key)} read? Labels are presentation, not data: the original key stays in the tooltip and inspector, so choose for a human reader. This answer is ignored for leaf components.`,
+          criteria: Object.fromEntries(
+            (Object.entries(labels) as [LabelForm, string][]).map(
+              ([form, text]) => [
+                form,
+                `${JSON.stringify(text)}. ${labelDescriptions[form]}`,
+              ],
+            ),
+          ),
+        };
+      if (isComposite(child.value)) {
+        childPlans.set(scopeKey(child), { index, options: null, labels });
+        continue;
+      }
       const options = eligibleAtomics(child.value);
-      childOptions.set(scopeKey(child), { index, options });
+      childPlans.set(scopeKey(child), { index, options, labels });
       if (options.length > 1)
         questions[`child_${index}`] = {
           type: "choice",
@@ -145,12 +182,15 @@ export function planNode({
         };
       questions[`role_${index}`] = {
         type: "choice",
-        instructions: `Assuming this node is a container, how important is its child ${summary} to a reader? This answer is ignored for leaf components and for the child chosen as the title.`,
+        instructions: `Assuming this node is a container, how important is its child ${summary} to a reader? This answer is ignored for leaf components and for a child chosen as the title or hero.`,
         criteria: roleDescriptions,
       };
-      if (!Array.isArray(scope.value) && titleCandidate(child.value))
+      if (isObjectScope && titleCandidate(child.value))
         titleOptions[`child_${index}`] =
           `Use the value of ${JSON.stringify(child.label)}: ${JSON.stringify(preview(child.value))}.`;
+      if (isObjectScope && heroCandidate(child.value))
+        heroOptions[`child_${index}`] =
+          `${JSON.stringify(child.label)}: ${JSON.stringify(preview(child.value))}.`;
     }
   for (const [name, { axis, users }] of axes)
     questions[`preset_${name}`] = {
@@ -166,6 +206,13 @@ export function planNode({
         none: `Keep ${JSON.stringify(scope.label)} as the heading.`,
         ...titleOptions,
       },
+    };
+  if (Object.keys(heroOptions).length > 0)
+    questions.hero = {
+      type: "choice",
+      instructions:
+        "Assuming this node is a container, is there one value a reader is here for, such as an amount, a count, or a status? It is shown first and large. Choose none unless one value clearly dominates. This answer is ignored for leaf components and never applies to the title.",
+      criteria: { none: "No single value dominates.", ...heroOptions },
     };
 
   const evaluation: Evaluation = {
@@ -190,8 +237,9 @@ export function planNode({
     role,
     evaluation,
     components,
-    childOptions,
+    childPlans,
     titleOptions,
+    heroOptions,
     axes,
     canExpand,
   };
@@ -204,70 +252,130 @@ export type PlannedChild = {
   role: Role;
 };
 
-function chosenTitle(plan: NodePlan, result: EvaluationResult): number | null {
-  if (!("title" in plan.evaluation.questions)) return null;
-  const choice = chosen(result, "title");
-  if (choice === "none") return null;
-  if (!(choice in plan.titleOptions))
-    throw new Error("Jev selected an unavailable title. Try again.");
-  return Number(choice.slice("child_".length));
+export type BindMode = "strict" | "lenient";
+
+class Binder {
+  constructor(
+    private readonly result: EvaluationResult,
+    private readonly mode: BindMode,
+  ) {}
+
+  choice(id: string, valid: readonly string[], message: string): string {
+    const answer = this.result.answers[id];
+    const chosen = answer?.type === "choice" ? answer.choice : undefined;
+    if (chosen !== undefined && valid.includes(chosen)) return chosen;
+    const fallback = valid[0];
+    if (this.mode === "lenient" && fallback !== undefined) return fallback;
+    throw new Error(
+      chosen === undefined
+        ? "Jev returned an incomplete decision. Try again."
+        : message,
+    );
+  }
+
+  optional(id: string, valid: readonly string[], message: string): string {
+    if (!(id in this.result.answers)) return valid[0] ?? "";
+    return this.choice(id, valid, message);
+  }
 }
 
-function chosenPresets(
-  names: string[],
+function indexOfChoice(choice: string): number | null {
+  return choice === "none" ? null : Number(choice.slice("child_".length));
+}
+
+export function bindDecision(
   plan: NodePlan,
   result: EvaluationResult,
-): Record<string, string> {
-  const selected: Record<string, string> = {};
-  for (const name of names) {
-    const entry = plan.axes.get(name);
-    if (!entry) continue;
-    const choice = chosen(result, `preset_${name}`);
-    if (!Object.hasOwn(entry.axis.options, choice))
-      throw new Error("Jev selected an unavailable preset. Try again.");
-    selected[name] = choice;
-  }
-  return selected;
-}
-
-function chosenRole(result: EvaluationResult, index: number): Role {
-  const answer = result.answers[`role_${index}`];
-  const role = answer?.type === "choice" ? answer.choice : "primary";
-  if (!isRole(role) || role === "title")
-    throw new Error("Jev selected an unavailable role. Try again.");
-  return role;
-}
-
-export function bindDecision(plan: NodePlan, result: EvaluationResult) {
+  mode: BindMode = "strict",
+) {
   return Effect.try({
     try: () => {
-      const component = chosen(result, "component");
-      if (!isComponent(component) || !(component in plan.components))
+      const bind = new Binder(result, mode);
+      const component = bind.choice(
+        "component",
+        Object.keys(plan.components),
+        "Jev selected an unavailable component. Try again.",
+      );
+      if (!isComponent(component))
         throw new Error("Jev selected an unavailable component. Try again.");
       const definition = definitionOf(component);
       const expanded = definition.kind === "container";
-      const presets = chosenPresets(
-        Object.keys(definition.presets ?? {}),
-        plan,
-        result,
-      );
-      const titleIndex = expanded ? chosenTitle(plan, result) : null;
+      const presets: Record<string, string> = {};
+      for (const name of Object.keys(definition.presets ?? {})) {
+        const entry = plan.axes.get(name);
+        if (!entry) continue;
+        presets[name] = bind.choice(
+          `preset_${name}`,
+          Object.keys(entry.axis.options),
+          "Jev selected an unavailable preset. Try again.",
+        );
+      }
+      const titleIndex =
+        expanded && "title" in plan.evaluation.questions
+          ? indexOfChoice(
+              bind.choice(
+                "title",
+                ["none", ...Object.keys(plan.titleOptions)],
+                "Jev selected an unavailable title. Try again.",
+              ),
+            )
+          : null;
+      const heroChoice =
+        expanded && "hero" in plan.evaluation.questions
+          ? indexOfChoice(
+              bind.choice(
+                "hero",
+                ["none", ...Object.keys(plan.heroOptions)],
+                "Jev selected an unavailable hero. Try again.",
+              ),
+            )
+          : null;
+      const heroIndex = heroChoice === titleIndex ? null : heroChoice;
       const children: PlannedChild[] =
         definition.kind === "container"
           ? definition.children(plan.scope, presets).map((scope) => {
-              const known = plan.childOptions.get(scopeKey(scope));
+              const known = plan.childPlans.get(scopeKey(scope));
               if (!known) return { scope, atomic: null, role: "primary" };
-              const { index, options } = known;
-              const answer = result.answers[`child_${index}`];
-              const atomic =
-                answer?.type === "choice" ? answer.choice : options[0];
-              if (!isComponent(atomic) || !options.includes(atomic))
+              const { index, options, labels } = known;
+              const key = scope.path.at(-1);
+              const asked = `label_${index}` in plan.evaluation.questions;
+              const form = asked
+                ? (bind.choice(
+                    `label_${index}`,
+                    Object.keys(labels),
+                    "Jev selected an unavailable label. Try again.",
+                  ) as LabelForm)
+                : null;
+              const label =
+                (form && labels[form]) ??
+                (typeof key === "string" && !Array.isArray(plan.scope.value)
+                  ? defaultLabel(key)
+                  : scope.label);
+              const labeled = { ...scope, label };
+              if (!options)
+                return { scope: labeled, atomic: null, role: "primary" };
+              const atomic = bind.optional(
+                `child_${index}`,
+                options,
+                "Jev selected an unavailable presentation. Try again.",
+              );
+              if (!isComponent(atomic))
                 throw new Error(
                   "Jev selected an unavailable presentation. Try again.",
                 );
               const role =
-                index === titleIndex ? "title" : chosenRole(result, index);
-              return { scope, atomic, role };
+                index === titleIndex
+                  ? "title"
+                  : index === heroIndex
+                    ? "hero"
+                    : bind.choice(
+                        `role_${index}`,
+                        Object.keys(roleDescriptions),
+                        "Jev selected an unavailable role. Try again.",
+                      );
+              if (!isRole(role))
+                throw new Error("Jev selected an unavailable role. Try again.");
+              return { scope: labeled, atomic, role };
             })
           : [];
       return {
