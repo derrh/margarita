@@ -19,16 +19,17 @@ export function isFiniteNumber(value: JsonValue): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
-export const locale = "en-US";
-
 export function formatNumber(
   value: number,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(locale, options).format(value);
+  return new Intl.NumberFormat(undefined, options).format(value);
 }
 
-export function formatUtc(date: Date, withTime = true): string {
-  const day = date.toISOString().slice(0, 10);
-  return withTime ? `${day} ${date.toISOString().slice(11, 16)} UTC` : day;
+export function formatDate(date: Date, withTime = true): string {
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    ...(withTime ? { timeStyle: "short" } : {}),
+    ...(withTime ? {} : { timeZone: "UTC" }),
+  }).format(date);
 }

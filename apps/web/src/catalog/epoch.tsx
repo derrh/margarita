@@ -1,6 +1,6 @@
 import type { JsonValue } from "../lib/experiment";
 import type { AtomicDefinition } from "./definition";
-import { formatUtc, isFiniteNumber, keyOf } from "./semantic";
+import { formatDate, isFiniteNumber, keyOf } from "./semantic";
 
 const timeKey =
   /(_at$|At$|^dt$|time|date|timestamp|sunrise|sunset|expires|expiry|created|updated|modified|deleted|published|start|end|since|until)/i;
@@ -25,7 +25,7 @@ function render(value: JsonValue, unit: number) {
   const date = new Date(value * unit);
   return (
     <time dateTime={date.toISOString()} title={String(value)}>
-      {formatUtc(date)}
+      {formatDate(date)}
     </time>
   );
 }
@@ -34,7 +34,7 @@ export const epochDate: AtomicDefinition = {
   name: "epochDate",
   kind: "atomic",
   describe:
-    "A Unix timestamp in seconds shown as a UTC date and time. The original integer stays in the tooltip.",
+    "A Unix timestamp in seconds shown as a date and time in the reader's locale and time zone. The original integer stays in the tooltip.",
   eligible: (scope) =>
     inRange(scope.value, secondsRange) && timeKey.test(keyOf(scope)),
   render: ({ value }) => render(value, 1000),
@@ -44,7 +44,7 @@ export const epochMillis: AtomicDefinition = {
   name: "epochMillis",
   kind: "atomic",
   describe:
-    "A Unix timestamp in milliseconds shown as a UTC date and time. The original integer stays in the tooltip.",
+    "A Unix timestamp in milliseconds shown as a date and time in the reader's locale and time zone. The original integer stays in the tooltip.",
   eligible: (scope) =>
     inRange(scope.value, millisRange) && timeKey.test(keyOf(scope)),
   render: ({ value }) => render(value, 1),

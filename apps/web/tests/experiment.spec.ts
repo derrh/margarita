@@ -39,7 +39,7 @@ test("demo grows parent-first through the production Workers stream", async ({
   ]);
   await expect(
     canvas.locator('time[datetime="2026-09-18T15:42:10Z"]'),
-  ).toHaveText("2026-09-18 15:42 UTC");
+  ).toHaveText("Sep 18, 2026, 3:42 PM");
   await expect(
     canvas.getByRole("link", { name: "https://github.com/derrh/margherita" }),
   ).toHaveAttribute("target", "_blank");
@@ -54,7 +54,7 @@ test("demo grows parent-first through the production Workers stream", async ({
   await expect(owner.locator(".leaf-field")).toHaveCount(1);
   await expect(canvas.locator('[data-role="title"]')).toHaveCount(0);
   await expect(canvas.locator('[data-role="secondary"]')).toContainText([
-    "2026-09-18 15:42 UTC",
+    "Sep 18, 2026, 3:42 PM",
   ]);
   await expect(
     canvas.locator('section[data-component="groups"][aria-label="Incidents"]'),
@@ -791,7 +791,7 @@ test("table and details cells format unambiguous values without a Jev decision",
   await expect(table).toBeVisible();
   await expect(
     table.locator('td time[datetime="2026-09-10T09:14:00Z"]'),
-  ).toHaveText("2026-09-10 09:14 UTC");
+  ).toHaveText("Sep 10, 2026, 9:14 AM");
   await expect(table.locator('td data[value="4976000"]').first()).toHaveText(
     "4.7 MB",
   );
@@ -819,7 +819,7 @@ test("demo formats money, epochs, percentages, and sizes with the raw value in r
   const canvas = page.locator(".preview-canvas");
   await expect(canvas.locator('data[value="128000"]')).toHaveText("$1,280.00");
   await expect(canvas.locator('time[title="1758196800"]')).toHaveText(
-    "2025-09-18 12:00 UTC",
+    "Sep 18, 2025, 12:00 PM",
   );
   await expect(canvas.locator('data[value="0.35"]')).toHaveText("35%");
   await expect(canvas.locator('data[value="4976000"]')).toHaveText("4.7 MB");

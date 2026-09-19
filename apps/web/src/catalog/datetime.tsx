@@ -1,7 +1,7 @@
 import type { JsonValue } from "../lib/experiment";
 import { displayValue } from "../lib/json";
 import type { AtomicDefinition } from "./definition";
-import { formatUtc } from "./semantic";
+import { formatDate } from "./semantic";
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 const isoDateTime =
@@ -24,14 +24,14 @@ export function isIsoDate(value: JsonValue): value is string {
 }
 
 export function formatIsoDate(value: string): string {
-  return formatUtc(new Date(value), !isoDate.test(value));
+  return formatDate(new Date(value), !isoDate.test(value));
 }
 
 export const datetime: AtomicDefinition = {
   name: "datetime",
   kind: "atomic",
   describe:
-    "A formatted UTC date or time. The original ISO 8601 string is preserved in a tooltip.",
+    "A date or time formatted for the reader's locale and time zone. The original ISO 8601 string is preserved in a tooltip.",
   eligible: ({ value }) => isIsoDate(value),
   render: ({ value }) =>
     isIsoDate(value) ? (

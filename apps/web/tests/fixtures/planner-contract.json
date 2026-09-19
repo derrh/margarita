@@ -184,7 +184,7 @@
             "criteria": {
               "value": "Plain, unformatted text. The fallback when no more specific presentation fits the value.",
               "badge": "A small shadcn Badge. Good for statuses, categories, booleans, and short identifiers.",
-              "datetime": "A formatted UTC date or time. The original ISO 8601 string is preserved in a tooltip."
+              "datetime": "A date or time formatted for the reader's locale and time zone. The original ISO 8601 string is preserved in a tooltip."
             }
           },
           "role_2": {
